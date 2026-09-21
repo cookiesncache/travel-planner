@@ -1,0 +1,4 @@
+# Normalize all text files to LF in the repository.
+# The working tree is often checked out over SMB from Windows, which rewrites
+# files as CRLF; without this every file shows as modified on every edit.
+* text=auto eol=lf
