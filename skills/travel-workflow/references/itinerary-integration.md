@@ -55,33 +55,48 @@ Do not embed an independently-editable money table in any itinerary deliverable 
 
 ## The itinerary artifact
 
-**Render the day-by-day itinerary as a Claude artifact by default**, alongside the markdown plan file. The artifact is the user-facing view of the trip; `<dest>-itinerary.md` remains the source of truth. Same generated / labeled / never-hand-edited discipline as the spending CSV snapshot — the artifact is *derived*, not a second original.
+**Publish the itinerary as a Claude artifact by default.** `<dest>-itinerary.md` remains the source of truth; the artifact is a live page rendered *from* it. Same generated / labeled / never-hand-edited discipline as the spending CSV snapshot — derived, not a second original.
 
-- **Render it when the plan is created** (Step 2) and **re-render after every confirmed change** to the plan body — discovery additions, feasibility rebalancing, imported bookings, status changes. A stale artifact is exactly the drift this plugin exists to prevent.
-- **One artifact per trip, updated in place** — never a new artifact per change. Record its identifier under the trip's `itinerary_artifact` in the state file (see `sync-protocol.md`) so later sessions update the same one.
+**Know what publishing actually does before you offer it.** An artifact is not a local render: Claude Code uploads the page to Anthropic's servers and hosts it at a private URL on claude.ai, where it updates in place as the session continues. For this plugin that payload is unusually sensitive — confirmation numbers, lodging addresses, and the exact dates the traveler's home is empty. Treat the first publish for a trip as an **external write** and confirm it explicitly, in the plugin's own words, naming what goes up and where:
+
+> "Publishing your itinerary creates a private page on claude.ai — it uploads the day-by-day plan and your booking confirmation numbers to Anthropic's servers. Only you can see it until you share it. Want me to publish it?"
+
+- **Confirm once per trip, in the plugin, not just the harness.** Claude Code prompts for a publish in Manual and Accept-edits permission modes, but in Auto mode a classifier can approve it with no prompt shown — so a plugin that relied on the harness would silently ship the user's confirmation numbers offsite. Ask anyway. After the user approves for a trip, later refreshes of that same artifact need no re-ask.
+- **Publish the markdown plan file itself** where you can. `.md` is a supported source type and renders as a styled document page, so the artifact is literally the plan rather than a re-rendering of it — nothing to drift. Reach for a purpose-built HTML page only when the user wants something the markdown can't express, and even then generate it *from* the plan.
+- **One artifact per trip, updated in place** — never a new page per change. Record its URL under the trip's `itinerary_artifact` in the state file (see `sync-protocol.md`) so later sessions refresh the same page.
 - **Title it after the trip** — e.g. *Tokyo — 12–20 Sep 2026*.
-- **It is a view, not a store.** Never let the artifact hold a fact that exists nowhere else. `## Sync State` stays in the markdown file only: the Stop hook reads the file, not the artifact, and sync history has to survive a session that never renders one.
-- **If artifact rendering is unavailable** in the session, say so once and carry on with the markdown file. Never hard-stop, and never skip or thin the markdown write to compensate.
+- **Refresh at checkpoints, not on every keystroke.** A styled page costs real output tokens. Refresh after a batch of confirmed changes settles (end of discovery, end of the feasibility loop, after an import), whenever the user asks, and always before they share it. **If the artifact has been shared, tighten to every confirmed change** — a stale page someone else is reading is worse than no page.
+- **It is a view, not a store.** Never let the artifact hold a fact that exists nowhere else. `## Sync State` stays in the markdown file only: the Stop hook reads the file, not the page, and sync history has to survive a session that never publishes.
+
+### Availability — and what to do without it
+
+Publishing requires **all** of: a Pro, Max, Team, or Enterprise plan; a session signed in to a claude.ai account via `/login` (API keys, LLM-gateway tokens, Bedrock, Vertex, and Foundry sessions cannot publish); the Anthropic API as the model provider; an org without CMEK, HIPAA, or Zero Data Retention; and Claude Code CLI ≥ 2.1.183 or desktop ≥ 1.13576.0. It is off by default in Agent SDK, GitHub Action, and MCP-server contexts, and when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set.
+
+When any condition fails, Claude writes a local HTML file or reports that it cannot publish. **Say so once, plainly, and carry on with the markdown plan** — the trip is fully functional without a page. Do not re-raise it every session, do not treat it as an error, and never skip or thin the markdown write to compensate. Record `itinerary_artifact: unavailable` so the next session doesn't retry pointlessly; clear that value if the user says they've signed in.
 
 ### What the artifact carries
 
 The day-by-day body and the `## Bookings` identity list. It does **not** carry:
 
-- an editable money table — reference the spending file instead (see `## Spending in deliverables` above)
+- an editable money table — reference the spending file instead (see `## Spending in deliverables` above). An artifact is a single self-contained page with no relative links, so write the spending file as a **name in plain text, never a link** — a viewer who isn't on the traveler's machine has no way to open it.
 - a task checklist when a task connector is connected (see `## Tasks in deliverables` below)
 - the `## Sync State` ledger — internal bookkeeping, file-only
 
+### Sharing
+
+Artifacts are private to the author until shared, and shareable from the page header. This is the "share the itinerary with a contact at home" case: when a solo traveler is told to leave their plans with someone, the artifact is the thing to send. Mention it there — but let the user do the sharing, and **never share or widen an artifact's audience on their behalf.**
+
 ### If the user edits the artifact
 
-Treat it as an import, because that is what it is — a change made outside the source of truth. Surface it, confirm under gate 1, write it into the markdown plan, then re-render. Never leave an artifact edit as the only copy of a fact.
+Treat it as an import, because that is what it is — a change made outside the source of truth. Surface it, confirm under gate 1, write it into the markdown plan, then refresh the page. Never leave an artifact edit as the only copy of a fact.
 
 ### Migrating an existing trip
 
-A trip planned before artifacts became the default has a markdown plan and no artifact — its state-file entry has no `itinerary_artifact` line. On the first session that touches such a trip, **offer once**:
+A trip planned before artifacts became the default has a markdown plan and no page — its state-file entry has no `itinerary_artifact` line. On the first session that touches such a trip, **offer once**, and because this is a first publish, the offer carries the upload disclosure above:
 
-> "This trip's itinerary is markdown-only. Want me to render it as an artifact alongside the plan? The markdown file stays the source of truth either way."
+> "This trip's itinerary is markdown-only. I can publish it as a private page on claude.ai — that uploads the day-by-day plan and your confirmation numbers to Anthropic's servers, visible only to you until you share it. The markdown file stays the source of truth either way. Want me to?"
 
-- **Accepted** — render from the current markdown file and record `itinerary_artifact` in the state file. This is a rendering, not a re-plan: do not regenerate the trip's content from context or connectors, and do not run discovery or feasibility as part of it.
+- **Accepted** — publish from the current markdown file and record the URL in the state file. This is a publish, not a re-plan: do not regenerate the trip's content from context or connectors, and do not run discovery or feasibility as part of it.
 - **Declined** — record `itinerary_artifact: declined` and never ask again for that trip. Same durability rule as a declined booking: a decline that evaporates re-surfaces next session and becomes nagging. The user can still ask for one at any time.
 - Migration **never** rewrites, moves, or deletes the markdown file, and never changes `plan_file`. Nothing about the trip's sync state, spending file, or connector rows is touched.
 

@@ -9,5 +9,6 @@ Resume an **existing** trip. Engage the `travel-planner:travel-workflow` skill o
 2. Reconcile **both directions**: run the read-only `booking-intel` agent for new/changed email bookings, and diff each connected tool against the plan's `## Sync State`.
 3. Present what's new, changed, or still ahead — and confirm before writing anything (gate 1) or exporting (gate 2).
 4. Route by trip dates per the workflow (future → full workflow; in progress → scoped; passed → follow-ups).
+5. If the trip's state-file entry has no `itinerary_artifact` line, it predates the artifact default: offer once to publish the plan as a private page on claude.ai, disclosing that this uploads the day-by-day plan and confirmation numbers to Anthropic's servers. Record the answer either way (URL or `declined`) so it is never re-asked. This is a publish, not a re-plan. See `references/itinerary-integration.md`.
 
 Trip to check in on (may be empty → use the active trip): $ARGUMENTS
