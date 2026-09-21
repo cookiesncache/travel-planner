@@ -6,7 +6,7 @@
 
 ## 🗺️ What it does
 
-Tell Claude about your trip. It'll ask what's already handled, figure out what's still ahead, and build a **travel plan** — a single day-by-day record of your trip that works with or without any connected apps.
+Tell Claude about your trip. It'll ask what's already handled, figure out what's still ahead, and build a **travel plan** — a single day-by-day record of your trip that works with or without any connected apps. By default you read it as a **Claude artifact**, kept in step with the plan file behind it.
 
 Connect your calendar, itinerary, or task apps and the plan syncs both ways: it pushes events and tasks out to them, and pulls new bookings back in. Come back mid-planning and it picks up where you left off — reconciling your connected apps and email against the plan before asking you anything.
 
@@ -27,6 +27,8 @@ Adapts based on who's traveling, whether you have kids, and what's happening wit
 🧭 Before you book, it runs a **feasibility and viability check** — travel times (driving, flights, trains, ferries, door-to-door) *and the time meals actually eat*, over-packed days, "sightseeing" days that are really transit, base towns that don't match the day's plan. It also checks **weather** (forecast or historical averages), **budget** (estimated trip total vs your budget), **safety** (advisories and conditions that bear on the itinerary), **legality** (visa and permit requirements for your nationality), and **seasonal route viability** (a pass that's closed in winter isn't just slow — it's impassable). Findings come with sources and concrete rebalancing options. If weather or budget flags an activity you picked, it can find alternatives — indoor, cheaper, or shorter — so you converge on a plan that's *enriched but realistic*, before the hotels are paid for.
 
 🗂️ Once the itinerary is settled, it derives your **trip preparedness checklist** — visa applications, vaccinations, insurance, gear for the activities you chose, packing for the weather — with lead times and reminder dates, routed into your task app and calendar.
+
+📄 Your itinerary is rendered as a **Claude artifact** by default — a clean day-by-day view you can read, scroll, and share, refreshed every time the plan changes. Underneath it, a markdown plan file stays the source of truth, so the artifact can never drift into being a second, conflicting copy. Already have a trip planned? You'll be offered the artifact once; say no and nothing changes.
 
 💰 Your trip's money lives in a **standalone spending spreadsheet** with live formulas — budget, total spent, what's left, and what's still due in person, all recalculating the moment you change an amount. It handles **multiple currencies**, converting each booking into your home currency while keeping the original foreign amounts. It opens and recalculates in LibreOffice, Apple Numbers, Google Sheets, or Excel (no proprietary software needed): you edit the amounts and the budget, the totals take care of themselves. The plan itself keeps just a one-line summary and a pointer to the file, so the numbers live in exactly one place and never drift between copies.
 

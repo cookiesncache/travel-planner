@@ -51,7 +51,39 @@ Full breakdown with live formulas: `tokyo-spending.xlsx`.
 
 ## Spending in deliverables
 
-Do not embed an independently-editable money table in any itinerary deliverable (exported doc, Word file, PDF, shared note) — it is instantly a second copy with nothing keeping it in sync, the same drift that hit the task checklist. Reference the spending file instead — e.g. *"Full spending breakdown: `tokyo-spending.xlsx`."* If the user explicitly wants a printable budget, render a clearly-labeled point-in-time snapshot (the `<dest>-spending.csv` export in `spending-integration.md`) — *"Spending snapshot — [date]. Live figures in `tokyo-spending.xlsx`."* — regenerated on demand, never hand-edited.
+Do not embed an independently-editable money table in any itinerary deliverable (the Claude artifact, exported doc, Word file, PDF, shared note) — it is instantly a second copy with nothing keeping it in sync, the same drift that hit the task checklist. Reference the spending file instead — e.g. *"Full spending breakdown: `tokyo-spending.xlsx`."* If the user explicitly wants a printable budget, render a clearly-labeled point-in-time snapshot (the `<dest>-spending.csv` export in `spending-integration.md`) — *"Spending snapshot — [date]. Live figures in `tokyo-spending.xlsx`."* — regenerated on demand, never hand-edited.
+
+## The itinerary artifact
+
+**Render the day-by-day itinerary as a Claude artifact by default**, alongside the markdown plan file. The artifact is the user-facing view of the trip; `<dest>-itinerary.md` remains the source of truth. Same generated / labeled / never-hand-edited discipline as the spending CSV snapshot — the artifact is *derived*, not a second original.
+
+- **Render it when the plan is created** (Step 2) and **re-render after every confirmed change** to the plan body — discovery additions, feasibility rebalancing, imported bookings, status changes. A stale artifact is exactly the drift this plugin exists to prevent.
+- **One artifact per trip, updated in place** — never a new artifact per change. Record its identifier under the trip's `itinerary_artifact` in the state file (see `sync-protocol.md`) so later sessions update the same one.
+- **Title it after the trip** — e.g. *Tokyo — 12–20 Sep 2026*.
+- **It is a view, not a store.** Never let the artifact hold a fact that exists nowhere else. `## Sync State` stays in the markdown file only: the Stop hook reads the file, not the artifact, and sync history has to survive a session that never renders one.
+- **If artifact rendering is unavailable** in the session, say so once and carry on with the markdown file. Never hard-stop, and never skip or thin the markdown write to compensate.
+
+### What the artifact carries
+
+The day-by-day body and the `## Bookings` identity list. It does **not** carry:
+
+- an editable money table — reference the spending file instead (see `## Spending in deliverables` above)
+- a task checklist when a task connector is connected (see `## Tasks in deliverables` below)
+- the `## Sync State` ledger — internal bookkeeping, file-only
+
+### If the user edits the artifact
+
+Treat it as an import, because that is what it is — a change made outside the source of truth. Surface it, confirm under gate 1, write it into the markdown plan, then re-render. Never leave an artifact edit as the only copy of a fact.
+
+### Migrating an existing trip
+
+A trip planned before artifacts became the default has a markdown plan and no artifact — its state-file entry has no `itinerary_artifact` line. On the first session that touches such a trip, **offer once**:
+
+> "This trip's itinerary is markdown-only. Want me to render it as an artifact alongside the plan? The markdown file stays the source of truth either way."
+
+- **Accepted** — render from the current markdown file and record `itinerary_artifact` in the state file. This is a rendering, not a re-plan: do not regenerate the trip's content from context or connectors, and do not run discovery or feasibility as part of it.
+- **Declined** — record `itinerary_artifact: declined` and never ask again for that trip. Same durability rule as a declined booking: a decline that evaporates re-surfaces next session and becomes nagging. The user can still ask for one at any time.
+- Migration **never** rewrites, moves, or deletes the markdown file, and never changes `plan_file`. Nothing about the trip's sync state, spending file, or connector rows is touched.
 
 ## Syncing to a connected itinerary app
 
@@ -59,17 +91,17 @@ If an itinerary app or notes tool is connected (Wanderlog, Notion, Google Docs, 
 
 ## Tasks in deliverables
 
-Do not embed an independently-editable task checklist in any itinerary deliverable (exported doc, Word file, PDF, shared note, etc.) when a task connector is connected. An embedded list is immediately a third copy with nothing keeping it in sync — it will drift (confirmed in real use: a dropped task stayed in the docx while seven newer tasks were missing from it, all while Todoist and the plan's `## Tasks` were current).
+Do not embed an independently-editable task checklist in any itinerary deliverable (the Claude artifact, exported doc, Word file, PDF, shared note, etc.) when a task connector is connected. An embedded list is immediately a third copy with nothing keeping it in sync — it will drift (confirmed in real use: a dropped task stayed in the docx while seven newer tasks were missing from it, all while Todoist and the plan's `## Tasks` were current).
 
 - **Connector connected:** replace the checklist with a reference — e.g. *"Tasks live in your Todoist [Trip Name] project."* Never duplicate the list.
-- **No connector:** an inline task list in the deliverable is acceptable; the plan's `## Tasks` is the only copy, so the deliverable and the source of truth are the same artifact.
+- **No connector:** an inline task list in the deliverable is acceptable; the plan's `## Tasks` is the only copy, so the deliverable and the source of truth are the same document. (The Claude artifact is exempt either way — it is a re-rendered view of the plan's `## Tasks`, not an independent copy, and it is regenerated rather than edited.)
 - **User explicitly requests a printable checklist:** render it, but label it clearly as a point-in-time snapshot — e.g. *"Task snapshot — [date]. Authoritative list is in [app]."* Regenerate it from the current plan+connector state on demand; never hand-edit it after generation.
 
 ---
 
 ## Updating
 
-Gate 1 applies to Claude-initiated updates (see `sync-protocol.md`). For returning users, update only what's changed — do not regenerate the full plan unless asked.
+Gate 1 applies to Claude-initiated updates (see `sync-protocol.md`). For returning users, update only what's changed — do not regenerate the full plan unless asked. After any confirmed change to the plan body, re-render the trip's artifact (see `## The itinerary artifact`); the markdown write and the re-render are one operation, not two decisions.
 
 If the prior markdown file cannot be located in the current session, check `.claude/travel-planner.local.md` first — each trip entry records its `plan_file` path (see `sync-protocol.md`). Then:
 

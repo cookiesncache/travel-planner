@@ -1,5 +1,21 @@
 # Roadmap
 
+## Itinerary artifact by default — ✅ implemented (2026-09-21, v1.4.0)
+
+The day-by-day itinerary now renders as a **Claude artifact by default**, alongside the markdown plan. The artifact is a *derived view*; `<dest>-itinerary.md` stays the source of truth.
+
+**Why a view and not a replacement.** Making the artifact the itinerary was considered and rejected — the same call, for the same reason, as the rejected full-externalization of the spending tracker. It would blind the Stop hook (which reads `## Sync State` out of the plan file), break the `plan_file` pointer and the `*-itinerary.md` project scan that the returning-user flow depends on, and cut the three-way ID join between `## Bookings`, Sync State, and the spending file. Artifacts also don't persist as project files across sessions, which is precisely what the returning-user story needs. Presentation was worth having; durability wasn't worth trading for it.
+
+**The discipline is the one already in the repo.** Generated, labeled, never hand-edited — same rule as the spending CSV snapshot, written after the docx-drift incident (a dropped task stayed in the exported docx while seven newer tasks were missing). Concretely: one artifact per trip updated in place, re-rendered after every confirmed plan change, carrying the day-by-day body and `## Bookings` but never a money table, never a task checklist when a task connector is connected, and never `## Sync State`. A user edit to the artifact is treated as an import — surfaced, confirmed under gate 1, written into the markdown, then re-rendered.
+
+**Migration.** Trips predating this default have no `itinerary_artifact` in their state-file entry; that absence is the trigger. The offer is made **once** in the returning-user path and the answer recorded either way — an identifier if rendered, `declined` if not. A decline is permanent and never re-offered, the same durability rule as a declined booking, and changes nothing else about the trip. Migration never touches `plan_file`, the markdown, the spending file, or any sync row.
+
+**Files.** `SKILL.md` (Step 1 returning-user, Step 2), `itinerary-integration.md` (new `## The itinerary artifact` section; artifact named in both deliverables rules; re-render folded into `## Updating`), `sync-protocol.md` (`itinerary_artifact` state-file field + its three states), `hooks/hooks.json` (rendering an artifact is explicitly not a connector write), `README.md`, `commands/plan.md`, `commands/status.md` (read-only: no render, no offer).
+
+**Relation to backlog #2.** This covers the "there's no artifact to share" half of *Shareable / printable itinerary export*. The printable/PDF export and the offline pack are still open — the artifact is a live view, not a file you can carry offline.
+
+---
+
 ## Spending file: mixed-currency + adversarial-review fixes — ✅ implemented (2026-06-23, v1.2.0)
 
 Follow-up to the v1.1.0 spending-file work, after an adversarial best-practices review (the review workflow's verify stage was lost to a monthly spend limit, so the 22 raised findings were adjudicated inline). Confirmed fixes shipped:
@@ -348,7 +364,7 @@ Ideas worth considering next. Curated to fit the existing architecture — nothi
 ### Top picks — build on existing pieces, no new connector
 
 1. **In-trip daily briefing (`/today`)** — *highest-value gap.* The workflow detects an in-progress trip but does little with it. A daily briefing assembles today's plan, the local forecast (WebSearch), today's reservations + hard deadlines, what's "due in person" (from the spending file), and anything time-sensitive — plus light re-planning when something slips. All inputs already exist (plan, spending file, feasibility logic, WebSearch, scheduled-task capability for a morning push). Turns the thin "trip in progress" branch into a real mode; pairs with a `/today` command.
-2. **Shareable / printable itinerary export (+ offline pack)** — solo travelers are told to "share the itinerary with a contact at home," but there's no artifact to share. Generate a read-only itinerary (clean PDF/doc) using the same "generated, labeled, never-hand-edited" principle as the spending CSV. Extend to an **offline pack**: itinerary + key confirmations + emergency/embassy info bundled for offline use (connectivity is already a readiness category).
+2. **Shareable / printable itinerary export (+ offline pack)** — *partially addressed in v1.4.0: the itinerary now renders as a Claude artifact by default, so there is something to look at and share. The printable/PDF file and the offline pack remain open.* Solo travelers are told to "share the itinerary with a contact at home." Generate a read-only itinerary (clean PDF/doc) using the same "generated, labeled, never-hand-edited" principle as the spending CSV. Extend to an **offline pack**: itinerary + key confirmations + emergency/embassy info bundled for offline use (connectivity is already a readiness category).
 3. **Post-trip wrap-up / expense reconciliation** — the Follow-up step is thin. Reconcile the spending file's actuals vs. budget, surface insurance-claim windows (partially there), prompt for receipts, and produce a short trip summary. Closes the trip lifecycle; builds on the spending file + Follow-up checklist.
 
 ### Worth considering — medium value, cheap

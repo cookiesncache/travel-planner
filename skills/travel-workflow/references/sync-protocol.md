@@ -85,6 +85,7 @@ trips:
     trip_code: tyo
     plan_file: tokyo-itinerary.md
     spending_file: tokyo-spending.xlsx
+    itinerary_artifact: tokyo-itinerary-artifact   # rendered view | declined | absent = not yet offered
     status: planning      # planning | in-trip | done
     connectors:
       calendar: Google Calendar
@@ -101,9 +102,10 @@ updated: 2026-06-13
 ---
 ```
 
-- **Write it** (ordinary Write tool) as soon as a trip is identified in intake — at the latest when the plan file is created. **Update it** when a plan filename, spending-file name, trip status, or connector choice changes; set a trip's `status: done` when its Follow-up wraps up. Record the user's app choice under that trip's `connectors` when they pick one — that name is what Sync State's Connector column uses.
+- **Write it** (ordinary Write tool) as soon as a trip is identified in intake — at the latest when the plan file is created. **Update it** when a plan filename, spending-file name, itinerary artifact, trip status, or connector choice changes; set a trip's `status: done` when its Follow-up wraps up. Record the user's app choice under that trip's `connectors` when they pick one — that name is what Sync State's Connector column uses.
 - **One entry per trip — never overwrite or delete entries.** Starting a new trip *appends* a new entry and repoints `active_trip`; it does not replace the previous trip, whose entry stays so its plan file remains discoverable. `active_trip` is the trip the current session is working on, and the default when the user doesn't say which.
 - **It doubles as the returning-user pointer:** Step 1 reads the `trips` list to find each trip's plan file instead of guessing.
+- **`itinerary_artifact` has three states.** An identifier means an artifact is rendered for that trip — update *that* one, never make a second. `declined` means the user said no to the migration offer; honour it permanently and don't re-offer. **Absent** means the trip predates the artifact default and hasn't been asked yet — that is the migration trigger (see `itinerary-integration.md`). The field is a pointer to a derived view; it is never a fallback source of truth, and `plan_file` stays authoritative regardless of its value.
 - Users should gitignore `*.local.md` (README note).
 
 ## After compaction

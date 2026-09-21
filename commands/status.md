@@ -12,6 +12,6 @@ Locate the plan via `.claude/travel-planner.local.md` (use `$ARGUMENTS` if it na
 - budget — total spent / remaining / still due in person (from the spending file)
 - outstanding tasks and any reminders still ahead
 
-Keep it brief and scannable. Do **not** propose or make changes — for reconciliation and updates, use `/travel-planner:checkin`.
+Keep it brief and scannable. Do **not** propose or make changes — for reconciliation and updates, use `/travel-planner:checkin`. This command is read-only, so do not render or re-render the itinerary artifact here, and do not raise the migration offer; both belong to a session that is actually writing.
 
 Trip (may be empty → the active trip): $ARGUMENTS
