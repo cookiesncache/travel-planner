@@ -1,5 +1,24 @@
 # Roadmap
 
+## Lodging-included meals & amenities — ✅ implemented (2026-09-26, v1.5.0)
+
+**The miss.** California road trip, Sep 26, Brewery Gulch Inn (Mendocino). The plan had a 7:00 PM dinner at Cafe Beaujolais booked. On arrival the inn had dinner ready: its evening wine hour with a light dinner buffet (recently bento boxes) comes with every room rate. The confirmation said rate "Room Only" and listed only "In-house Dining". Hotels.com lists "Free Bento box Dinner", and reviews call the buffet a full dinner, so this was knowable before the reservation.
+
+**Root cause.** Three gaps. `booking-intel` extracts only type, vendor, dates, confirmation number, and amount. Nothing asked what a lodging includes: discovery finds dining to *add*, and feasibility times dining the plan *already has*. And no rule flagged a reservation that overlaps an included meal.
+
+**Fix.**
+- **New `lodging-intel` agent** (read-only, `WebSearch`/`WebFetch` allowlist). It is separate from `booking-intel` on purpose: that agent omits `tools:` so it can reach the per-connector email MCP, which leaves its read-only guarantee in prose only, and a web-research job should get a tight allowlist instead. Sources in order: the property's site, then OTA amenity sections, then recent reviews. It never uses the confirmation or rate label. It captures breakfast, evening food with a `mealReplacement` judgment, windows, fees, parking, spa, exceptions, and a source/date/confidence per item. Items supported only by reviews older than ~18 months are marked `(unverified)`.
+- **`## Bookings` gains an Includes column.** Blank means not looked up, which is the backfill trigger. `none found` is a real negative. On capture the value rides the capture's own write; backfilling an existing row goes through gate 1. Included meals are also written as timed lines in the day body, so feasibility can place them and the artifact renders them with no extra work.
+- **New `included-meal-overlap` flag**, with skip / move / downgrade-to-drinks options. It is **plan-local and runs regardless of trip status**. The rest of feasibility is skipped once a trip is in progress, but this miss happened mid-trip, so the main thread runs the check directly whenever Includes is written, a dining item is added, or a check-in runs.
+- **Discovery** doesn't propose a full meal for a slot the lodging includes, and says so up front. **Budget** drops included meals and counts resort fees and parking.
+- **Cost tiering (same release).** Chain hotels are predictable from their brand, not free of risk: Drury, Homewood, and Staybridge serve evening food that can replace dinner. So the main thread first matches the property against a static brand-standards table (`lodging-brands.md`), which costs no agent run and no searches. `lodging-intel` (pinned to `sonnet`) runs only for properties the table misses, batched into one run per trip. It starts with one search per property and reads the result snippets, because hotel and booking sites often returned 403 on page fetches during the replay while the snippets carried the answer. Brand values are marked `(brand standard)` at medium confidence.
+- **Step 7** offers a heads-up reminder the day before check-in. `/checkin` and `/status` surface included meals for today and tomorrow.
+
+**Files.** `agents/lodging-intel.md` (new), `agents/feasibility-check.md`, `agents/activity-discovery.md`, `SKILL.md` (Steps 1, 2, 7), `itinerary-integration.md`, `email-integration.md`, `feasibility-integration.md`, `discovery-integration.md`, `sync-protocol.md`, `commands/checkin.md`, `commands/status.md`, `README.md`.
+
+**Acceptance tests (from the handoff).** (1) Brewery Gulch replay: OVXLYY plus Cafe Beaujolais at 7:00 PM on Sep 26 gives `included-meal-overlap`, sourced. (2) A "Room Only" label still yields the included dinner. (3) A chain hotel with no included meals gives `none found` and no flag. (4) Included breakfast plus breakfast booked elsewhere flags too. (5) No subagent makes a connector write.
+
+---
 ## Itinerary artifact by default — ✅ implemented (2026-09-21, v1.4.0)
 
 The itinerary is now published as a **Claude artifact by default** — a live private page on claude.ai, rendered from the markdown plan. The page is a *derived view*; `<dest>-itinerary.md` stays the source of truth.

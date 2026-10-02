@@ -6,9 +6,10 @@ argument-hint: [optional: which trip, e.g. "Tokyo"]
 Resume an **existing** trip. Engage the `travel-planner:travel-workflow` skill on the **returning user** path (Step 1 → returning-user reconcile):
 
 1. Read `.claude/travel-planner.local.md` to locate the plan. If `$ARGUMENTS` names a trip, use that one; otherwise use `active_trip`. If no plan can be found, say so before doing anything.
-2. Reconcile **both directions**: run the read-only `booking-intel` agent for new/changed email bookings, and diff each connected tool against the plan's `## Sync State`.
-3. Present what's new, changed, or still ahead — and confirm before writing anything (gate 1) or exporting (gate 2).
-4. Route by trip dates per the workflow (future → full workflow; in progress → scoped; passed → follow-ups).
-5. If the trip's state-file entry has no `itinerary_artifact` line, it predates the artifact default: offer once to publish the plan as a private page on claude.ai, disclosing that this uploads the day-by-day plan and confirmation numbers to Anthropic's servers. Record the answer either way (URL or `declined`) so it is never re-asked. This is a publish, not a re-plan. See `references/itinerary-integration.md`.
+2. Reconcile **both directions**: run the read-only `booking-intel` agent for new/changed email bookings, fill any blank lodging Includes value from `references/lodging-brands.md`, running `lodging-intel` once, batched, for the properties it doesn't match, and diff each connected tool against the plan's `## Sync State`.
+3. Run the included-meal overlap check (`references/feasibility-integration.md`) over the remaining days — even for a trip in progress — and surface any included meal today or tomorrow.
+4. Present what's new, changed, or still ahead — and confirm before writing anything (gate 1) or exporting (gate 2).
+5. Route by trip dates per the workflow (future → full workflow; in progress → scoped; passed → follow-ups).
+6. If the trip's state-file entry has no `itinerary_artifact` line, it predates the artifact default: offer once to publish the plan as a private page on claude.ai, disclosing that this uploads the day-by-day plan and confirmation numbers to Anthropic's servers. Record the answer either way (URL or `declined`) so it is never re-asked. This is a publish, not a re-plan. See `references/itinerary-integration.md`.
 
 Trip to check in on (may be empty → use the active trip): $ARGUMENTS

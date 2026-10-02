@@ -31,6 +31,10 @@ The agent **filters to the party** — don't surface picks that contradict who's
 | Pace (relaxed vs packed) | Influences how many candidates per day to surface |
 | Budget | Flag above-budget picks as `overBudgetFlag: true`, but still surface |
 
+## Included lodging meals
+
+Pass the agent each night's lodging **Includes** value (from `## Bookings`). On a night whose lodging includes dinner — or a morning that includes breakfast — the agent **does not propose a full meal for that slot by default**, and says so up front in its dining results (e.g. *"Sep 26: the inn includes a light dinner ~5:30–6:30, so no dinner picks — here are dessert/drinks options instead"*). Picks for that slot are limited to things that complement the included meal (drinks, dessert, a late snack). A user who asks outright for dinner that night still gets options — annotated with the overlap. A blank Includes value means "not looked up": don't suppress anything, and note the gap.
+
 ## Category coverage
 
 Three categories, each broad across price points and styles:

@@ -5,7 +5,7 @@
 Organize the plan by day. For each day include:
 - Date and location
 - Transport legs (departures, arrivals, transfers)
-- Accommodation (both check-in and check-out dates)
+- Accommodation (both check-in and check-out dates), with any **included meals** as timed lines (see `### Includes` below)
 - Activities and bookings with times where known
 - Any relevant notes (e.g. confirmation numbers, addresses)
 
@@ -22,14 +22,32 @@ Format:
 ```markdown
 ## Bookings
 
-| ID | Item | Confirmation # | Payment status |
-|---|---|---|---|
-| tyo-bk1 | Tokyo flight (JAL 123) | ABC123 | prepaid |
-| tyo-bk2 | Hotel Shinjuku (3 nights) | XYZ789 | due-on-arrival |
-| tyo-bk3 | Sushi-making class | DEF456 | due-on-arrival |
+| ID | Item | Confirmation # | Payment status | Includes |
+|---|---|---|---|---|
+| tyo-bk1 | Tokyo flight (JAL 123) | ABC123 | prepaid | — |
+| tyo-bk2 | Hotel Shinjuku (3 nights) | XYZ789 | due-on-arrival | Breakfast buffet 6:30–10; parking ¥2,000/night |
+| tyo-bk3 | Sushi-making class | DEF456 | due-on-arrival | — |
+| tyo-bk4 | Ryokan Hakone (1 night) | GHI012 | prepaid | Kaiseki dinner 6–8 PM; breakfast 7:30–9 |
 ```
 
 (An unpriced booking like `tyo-bk3` — confirmed but no amount yet — still gets a row here; its Amount stays blank in the spending file until known.) The ID column uses the same item IDs as the plan body, the Sync State ledger (see `sync-protocol.md`), and the spending file (column A) — a three-way join. Bookings is the identity view, Sync State is the sync view, the spending file is the money view, all joined by ID.
+
+### Includes (lodging rows)
+
+What a stay includes — meals, evening receptions, and the fees and amenities that change the rest of the day. It's filled in two tiers, cheapest first:
+
+1. **Brand table (free).** Match the property against `lodging-brands.md`. On a hit, write its value with ` (brand standard)`. No agent, no search.
+2. **`lodging-intel` (only for the rest).** Independents, B&Bs, inns, resorts, and package rates are batched into **one** agent run per trip, and its `includesSummary` is written in.
+
+Neither tier takes anything from the confirmation email or rate label: small inns and B&Bs routinely include an evening meal while the confirmation says "Room Only" (see `email-integration.md`).
+
+- **Values.** A short summary with times — e.g. `Breakfast (a la carte); evening wine hour + light dinner ~5:30–6:30` — or **`none found`** when the lookup ran and found nothing. **Blank means "not looked up yet"** and is the backfill trigger; never leave a looked-up row blank, and never write `none found` without a lookup. Non-lodging rows carry `—`.
+- **`(unverified)`** — append to any item whose only support is reviews older than ~18 months.
+- **When it's written.** On capture, the Includes value rides the same authorized write that adds the `## Bookings` row — no separate confirmation. **Backfilling** an existing row is a Claude-initiated plan update and goes through gate 1 (one confirmation for the batch).
+- **Day-by-day body.** Also place each included meal in its day as a timed line under the accommodation — e.g. `Included at inn: evening wine hour + light dinner ~5:30–6:30 PM (brewerygulchinn.com)` — on every night (dinner) or morning (breakfast) the stay covers, minus any `exceptions` the agent reported. This is what feasibility reads as a meal block, and what the artifact renders in the day card.
+- **Tables written before this column existed.** Add the column on the next write to the plan; existing lodging rows start blank and are picked up by backfill.
+
+The artifact is rendered from the markdown, so the Includes column and the day-body lines appear in its bookings table and day cards with no separate step.
 
 ## Spending
 

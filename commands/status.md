@@ -11,6 +11,7 @@ Locate the plan via `.claude/travel-planner.local.md` (use `$ARGUMENTS` if it na
 - what's booked (from `## Bookings`) vs. what's still outstanding (unbooked must-do anchors and open tasks in the plan)
 - budget — total spent / remaining / still due in person (from the spending file)
 - outstanding tasks and any reminders still ahead
+- for a trip in progress or starting tomorrow, any lodging-included meal today or tomorrow (from the `## Bookings` Includes column), with its window
 
 Keep it brief and scannable. Do **not** propose or make changes — for reconciliation and updates, use `/travel-planner:checkin`. This command is read-only, so do not render or re-render the itinerary artifact here, and do not raise the migration offer; both belong to a session that is actually writing.
 

@@ -9,7 +9,7 @@ As **Step 3**, immediately after the day-by-day plan exists (Step 2) and **befor
 - **Any trip with inter-stop travel** — a road trip, or a multi-destination trip by car, flight, train, or ferry — run automatically.
 - **Single-base city break** (no inter-stop travel) — offer it; run a lighter pacing pass (intra-day load and local transfer/airport times), but **still run the non-pacing dimensions** (weather, budget, safety, legality) — they apply regardless of how many bases the trip has.
 - **Returning user, already booked** (trip still upcoming) — still run, but frame findings as *manage-only* (reset expectations, minor trims) and note that pre-booking was the time to fix.
-- **Trip in progress or already passed** — skip; pacing is moot once travel is underway.
+- **Trip in progress or already passed** — skip; pacing is moot once travel is underway. **Exception:** the `included-meal-overlap` check still runs on the remaining days of an in-progress trip (see `### Included lodging meals`).
 
 ## What a "leg" is
 
@@ -35,6 +35,20 @@ Meals consume real time a travel-only model misses — count both parts:
 
 Meal detours and dining blocks count toward the day's total like any other time cost.
 
+### Included lodging meals
+
+A meal the lodging includes (from the `## Bookings` **Includes** column and the day-body `Included at …` lines — see `itinerary-integration.md`) is a **meal block at the lodging**: place it in the day's timeline at its service window, with zero detour when the traveler is already there. An evening reception counts as a meal block only when its `mealReplacement` is true (or the Includes text describes food as a dinner/buffet/meal); a wine-and-cheese hour is a short optional stop, not a meal.
+
+**`included-meal-overlap`** — a dining reservation or planned meal that falls on a night (dinner) or morning (breakfast) whose lodging includes that meal. Flag it, cite the Includes source, and offer:
+
+- **Skip** the outside meal (and cancel the reservation — the user does that; the plugin never cancels).
+- **Move** it to a night without an included meal.
+- **Downgrade** it to drinks or dessert after the included meal, when the timing fits.
+
+An included meal marked `(unverified)` still flags, at lower confidence, with a suggestion to confirm with the property. An Includes value of `none found` or a blank value never flags.
+
+**This check is plan-local and runs regardless of trip status.** Unlike the rest of feasibility, it needs no search and isn't moot once travel is underway — the real miss happened on the night itself. The main thread runs it directly (no agent) whenever an Includes value is written or a dining item is added, and on every check-in for the **remaining** days of an in-progress trip. The `feasibility-check` agent also emits it as part of a full run.
+
 ## Hard deadlines
 
 Some days have a hard time wall — a lodging **check-in / front-desk cutoff**, a **timed reservation**, a tour start. When the plan notes one, build the **meal-inclusive timeline** for the day (legs + activities + meal detours + dining, placed in clock time) and test whether it's met. Flag any deadline the day would miss or only barely make. This is exactly where meals bite: a day that's fine on driving alone can blow a 9:30 PM check-in once a 75–90 min dinner and its detour are counted. Pre-booking, flag it so the plan can change; if the item is already booked, operate manage-only — re-flag and advise, never rebook.
@@ -52,7 +66,7 @@ Some days have a hard time wall — a lodging **check-in / front-desk cutoff**, 
 
 ## Flag types
 
-`over-packed-travel` · `over-packed-day` · `mislabeled-transit` · `rushed-stop` · `underused-stop` · `geo-inconsistent-lodging` · `departure-day-backtrack` · `deadline-risk` · `weather-risk` · `budget-risk` · `safety-risk` · `legality-risk` · `route-risk`
+`over-packed-travel` · `over-packed-day` · `mislabeled-transit` · `rushed-stop` · `underused-stop` · `geo-inconsistent-lodging` · `departure-day-backtrack` · `deadline-risk` · `weather-risk` · `budget-risk` · `safety-risk` · `legality-risk` · `route-risk` · `included-meal-overlap`
 
 ## Daylight and usable daytime
 
@@ -77,6 +91,8 @@ A leg is feasible only if its route is open for the dates: a seasonal pass, an o
 ## Budget
 
 Estimate the trip total and compare to the spending file's Trip budget (a **total-for-party** figure; discovery costs are already per-party). Count the easily-missed line items, not just the headline four: **lodging + activities + dining + transport + fuel/tolls/parking + park/entrance fees + local transit + baggage fees + any readiness-item costs the plan notes (visa/insurance)**. A trip- or day-level overrun → `budget-risk`; the cheap fix is a cheaper activity/dining swap (re-run discovery) or dropping a paid stop.
+
+Use the lodging **Includes** values both ways: **don't budget a separate meal** for one the lodging includes, and **do count** the resort fees and paid parking it lists.
 
 ## Safety and legality (constraints only)
 

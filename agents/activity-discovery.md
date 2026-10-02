@@ -26,7 +26,7 @@ Run broad WebSearches across three categories, a wide net across price points an
 
 - **Events** happening *during the trip dates* at each destination — concerts, festivals, sports, exhibitions, markets, seasonal happenings. Bound by date: only surface events whose dates fall inside the trip window. Also note **public holidays** during the trip (they change crowds, hours, and transport).
 - **Activities & attractions** — sights, tours, outdoors, neighborhoods — matched to the traveler's interests and party.
-- **Dining** — notable spots, local specialties, reservation-worthy places — scaled to budget, group size, and dietary needs.
+- **Dining** — notable spots, local specialties, reservation-worthy places — scaled to budget, group size, and dietary needs. **Check each night's lodging Includes value in `## Bookings` first:** on a night whose lodging includes dinner (or a morning that includes breakfast), don't propose a full meal for that slot — say so up front in `notes` and offer only complementary picks (drinks, dessert), unless the main thread explicitly asks for that meal. A blank Includes value means not looked up — don't suppress, just note it.
 
 **Filter to the party.** Use the traveler context as a filter, not just flavor: do not surface 21+/nightlife picks for a family with young kids, stairs-only or inaccessible sites when accessibility is a stated need, non-pet-friendly venues when a pet is coming, or dishes/venues that clash with stated dietary restrictions. A broad net is across category and price — not across things that contradict who's travelling.
 
