@@ -9,7 +9,7 @@ Locate the plan via `.claude/travel-planner.local.md` (use `$ARGUMENTS` if it na
 
 - destination(s) and dates, with days until departure (or "in progress" / "completed")
 - what's booked (from `## Bookings`) vs. what's still outstanding (unbooked must-do anchors and open tasks in the plan)
-- budget — total spent / remaining / still due in person (from the spending file)
+- budget — trip total / remaining / still due at property / balance still to be charged, and how many payments are unverified (from the spending file)
 - outstanding tasks and any reminders still ahead
 - for a trip in progress or starting tomorrow, any lodging-included meal today or tomorrow (from the `## Bookings` Includes column), with its window
 

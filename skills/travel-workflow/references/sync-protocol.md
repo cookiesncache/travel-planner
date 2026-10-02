@@ -98,6 +98,7 @@ trips:
     status: done
     connectors:
       calendar: Google Calendar
+pace_adjustment: "max 4 planned stops per day; flag any backtrack over 20 min"   # cross-trip; set by a Follow-up wrap-up
 updated: 2026-06-13
 ---
 ```
@@ -106,6 +107,7 @@ updated: 2026-06-13
 - **One entry per trip — never overwrite or delete entries.** Starting a new trip *appends* a new entry and repoints `active_trip`; it does not replace the previous trip, whose entry stays so its plan file remains discoverable. `active_trip` is the trip the current session is working on, and the default when the user doesn't say which.
 - **It doubles as the returning-user pointer:** Step 1 reads the `trips` list to find each trip's plan file instead of guessing.
 - **`itinerary_artifact` has four states.** A **URL** means a page is published for that trip — refresh *that* one, never publish a second; it also records that the user already approved the upload, so later refreshes don't re-ask. **`declined`** means they said no; honour it permanently and don't re-offer. **`unavailable`** means publishing isn't possible in their setup (plan, auth, provider, or org policy — see `itinerary-integration.md`); don't retry every session, and clear it if they say they've signed in. **Absent** means the trip predates the artifact default and hasn't been asked — that is the migration trigger. The field points at a derived view; it is never a fallback source of truth, and `plan_file` stays authoritative regardless of its value.
+- **`pace_adjustment` is the one cross-trip field.** It belongs to the traveler, not a trip, so it sits at the top level. Only a Follow-up wrap-up writes it, and only after the user approves the proposal under gate 1; a new approval replaces the old value. The next trip's intake reads it as the default pace and Step 3 passes it to `feasibility-check`. Absent means no adjustment.
 - Users should gitignore `*.local.md` (README note).
 
 ## After compaction

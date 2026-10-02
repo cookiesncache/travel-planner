@@ -47,7 +47,15 @@ Also surface **public holidays** during the trip as context (they affect crowds,
 
 ## Time-validity capture
 
-For every candidate, the agent captures `openingHours`, `closedDays`, `seasonalWindow`. These are **consumed by the feasibility check** to test whether the plan's timeline actually reaches each stop when it's open. If the agent can't find reliable hours, it notes that; feasibility will flag the uncertainty rather than assume the stop is always open.
+For every candidate, the agent captures `openingHours`, `closedDays`, `seasonalWindow`, and — whenever the visit day is known — **`hoursOnVisitDay` for that specific weekday**, with `hoursSource` and `hoursAsOf` (how recent the source is). "Generally open" is not an answer: a gas station closed Saturdays and Sundays, or a café shut Mondays, is closed on the day that matters. The agent also reads the **newest** reviews and sets `closureSignal` when they mention the place closing, being removed, or "no longer" doing something — a listing that says "open" doesn't override a recent review saying it's gone.
+
+These are **consumed by the feasibility check** to test whether the plan's timeline actually reaches each stop when it's open. If the agent can't find reliable hours, it notes that; feasibility will flag the uncertainty rather than assume the stop is always open.
+
+## Legal access
+
+Every candidate carries `access` — `legal` · `permit` · `restricted` · `trespass-only` · `closed` — with a source. **`trespass-only` and `closed` are suppressed by default**: the agent returns them in `suppressed` with the reason and the nearest legal alternative, and the main thread never puts them in a pick list. `permit` and `restricted` candidates are offered with the condition shown.
+
+If the user names a suppressed place themselves ("can we do Mossbrae Falls?"), don't just refuse and don't quietly route them to it. Explain the problem in one or two sentences — Mossbrae has no legal trail; the only way in walks an active Union Pacific mainline, where people have been hurt and one drowned — and offer the nearest legal alternative (McCloud Falls). If they still want it, that's their call: record it as they ask, with the access note in the day, and feasibility carries it as a `legality-risk`.
 
 ## Candidate schema (what the agent returns)
 
@@ -60,7 +68,8 @@ Each candidate carries:
 - `durationMin`
 - `cost` — `{ basis: "total-for-party", amount, priceTier, overBudgetFlag }`
 - `indoorOutdoor`, `weatherSensitivity`
-- `openingHours`, `closedDays`, `seasonalWindow`
+- `openingHours`, `closedDays`, `seasonalWindow`; `hoursOnVisitDay`, `hoursSource`, `hoursAsOf`; `closureSignal`
+- `access` + `accessSource`
 - `reservationNeeded` + `leadTimeDays`; `availabilityUrgency.booksOutLeadDays`
 - `requiresGear`, `requiresPermit` (feed the readiness agent)
 - `suitability` — `{ minAge, accessible, petFriendly, dietary: [...] }`
@@ -81,7 +90,7 @@ Skip anything matching a `declined`, `untracked`, `cancelled`, or `orphaned` row
 
 The main thread presents candidates via one or more native `AskUserQuestion` (`multiSelect: true`) — one prompt per category (Events / Activities / Dining) as the default; sub-chunk by day or destination when the list is large (more than ~6–8 items per prompt is overwhelming).
 
-Show the key metadata inline so the user can decide without digging: name, why-it-fits, rough cost (over-budget flagged), duration, indoor/outdoor, and whether a reservation is needed / urgency to book.
+Show the key metadata inline so the user can decide without digging: name, why-it-fits, rough cost (over-budget flagged), duration, indoor/outdoor, whether a reservation is needed / urgency to book, the hours for the planned day with their source and age (*"Sat 11–9 · Google, Sep 2026"*), any `closureSignal` (*"⚠ Aug 2026 review says closed"*), and the access condition for `permit` / `restricted` picks.
 
 For each category the user selects items from, add them to the plan via **gate 1** (one confirmation per batch, not per item). Then proceed to the feasibility check.
 

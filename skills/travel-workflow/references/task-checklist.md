@@ -31,6 +31,7 @@ Use this as a reference when auditing trip tasks. Map existing tasks against the
 **Lodging:**
 - Book all accommodation — flag any gaps in nightly coverage
 - Confirm cancellation policies
+- For any booking without charge evidence (payment status `unknown`), find the receipt or card charge — a "Prepaid" rate label isn't one
 
 **Tickets & Passes:**
 - Book timed-entry attractions that sell out in advance
@@ -73,6 +74,9 @@ Use this as a reference when auditing trip tasks. Map existing tasks against the
 
 - Check out of accommodation by the specified deadline (e.g. "Check out by 11am") — confirm no extra charges
 - Track spending against budget as you go
+- For each `deposit paid` booking, verify the balance charge posts on its due date and matches the booking total minus the deposit — a second installment, not a double charge
+- At each check-in that the plan marks `[likely included — confirm at check-in]`, ask the front desk what the rate includes
+- Log any planned stop you drop, with its reason (see the plan's `## Cut log`)
 - Keep digital and physical copies of documents accessible
 - Note any booking issues to follow up on after returning
 
@@ -80,6 +84,8 @@ Use this as a reference when auditing trip tasks. Map existing tasks against the
 
 - Return any rented vehicles or equipment; confirm no extra charges
 - Review final spend vs. budget
+- Verify every outstanding balance charge posted correctly, and settle any payment still marked `unknown`
+- Review the trip's cut log and confirm or decline a pace adjustment for next time
 - File travel insurance claims if needed
 - Save and organize photos
 - Note what worked and what to do differently next time

@@ -9,7 +9,7 @@ As **Step 3**, immediately after the day-by-day plan exists (Step 2) and **befor
 - **Any trip with inter-stop travel** — a road trip, or a multi-destination trip by car, flight, train, or ferry — run automatically.
 - **Single-base city break** (no inter-stop travel) — offer it; run a lighter pacing pass (intra-day load and local transfer/airport times), but **still run the non-pacing dimensions** (weather, budget, safety, legality) — they apply regardless of how many bases the trip has.
 - **Returning user, already booked** (trip still upcoming) — still run, but frame findings as *manage-only* (reset expectations, minor trims) and note that pre-booking was the time to fix.
-- **Trip in progress or already passed** — skip; pacing is moot once travel is underway. **Exception:** the `included-meal-overlap` check still runs on the remaining days of an in-progress trip (see `### Included lodging meals`).
+- **Trip in progress or already passed** — skip; pacing is moot once travel is underway. **Exceptions** for the remaining days of an in-progress trip: the `included-meal-overlap` check (see `### Included lodging meals`), and the route-order / `backtrack` check on any day whose stops change (see `## Route order and backtracks`) — both were real misses made mid-trip.
 
 ## What a "leg" is
 
@@ -49,6 +49,25 @@ An included meal marked `(unverified)` still flags, at lower confidence, with a 
 
 **This check is plan-local and runs regardless of trip status.** Unlike the rest of feasibility, it needs no search and isn't moot once travel is underway — the real miss happened on the night itself. The main thread runs it directly (no agent) whenever an Includes value is written or a dining item is added, and on every check-in for the **remaining** days of an in-progress trip. The `feasibility-check` agent also emits it as part of a full run.
 
+## Route order and backtracks
+
+Within each day, stops should run along the direction of travel — from the morning's lodging toward the night's, or toward the airport on a fly-out day. For each stop, compare the day's route with and without it:
+
+- If **reordering** the day's stops removes the doubling back, propose the reorder first; it costs nothing.
+- If the stop sits **behind** the traveler whatever the order — north of a bridge when the airport is south, south of a turnoff while heading north — emit **`backtrack`** with the added round-trip time and direction, in the words the plan will show: *"+50 min round trip, opposite direction"*. The traveler decides; a stop worth 50 minutes to them stays.
+
+On one road trip, three stops were cut on the road for exactly this reason (an ice-cream stop in Sausalito with SFO to the south, a café south of the Pfeiffer turnoff while heading north, a Golden Gate viewpoint once dinner moved to San Jose). Each was knowable when the day was drawn. `departure-day-backtrack` is the fly-out-day case of the same check, and keeps its name.
+
+**Re-run whenever a day's stops change** — including mid-trip, for the changed day only. Moving one dinner can turn every stop around it into a backtrack. The main thread can run this on its own: estimate the added time with a quick search, cite it, and write the `+X min` note on the stop's line (see `itinerary-integration.md`).
+
+## Fixed windows: sunset, service hours, fuel
+
+Three checks for time windows the itinerary doesn't control. Every hours check uses the **weekday of that day**, not general hours.
+
+- **`sunset-conflict`** — a fixed reservation (a timed dinner, a tour) or a drive segment falls within about **30 minutes of sunset** on a day whose theme is scenic or coastal, or where the traveler said they want the sunset. Look up sunset for the place and date. Real case: a 7:00 PM dinner reservation in Mendocino with sunset at about 7:05, on a coast day. Offer moving the reservation earlier or later, or putting a viewpoint at sunset and dinner after.
+- **`service-window-miss`** — an airport, rental-car, ferry, or shuttle service the plan relies on isn't open during the traveler's actual window. Check against the departure time **and** the carrier's own cutoffs (an airline accepts checked bags from only a few hours before departure and stops ~45–60 min before). Real case: SFO's Remote Bag Check at the rental car center closes at 8 PM — useless for an 11:59 PM red-eye whose airline doesn't accept bags that early. Offer the fallback (check bags at the terminal) and the time it adds to the day.
+- **`fuel-gap`** — a driving segment longer than about **60 miles** without a station that's open **that day**. Rural and coastal stretches are where this bites: on one coast, the only gas station in Mendocino closed on weekends, Albion no longer sold gas, and Little River's pumps were reported out. Name the stretch and suggest a fill-up point — the last open station before the gap — on the stop line. For an EV, apply the same check to working chargers on the car's connector, using its range. Skip urban days.
+
 ## Hard deadlines
 
 Some days have a hard time wall — a lodging **check-in / front-desk cutoff**, a **timed reservation**, a tour start. When the plan notes one, build the **meal-inclusive timeline** for the day (legs + activities + meal detours + dining, placed in clock time) and test whether it's met. Flag any deadline the day would miss or only barely make. This is exactly where meals bite: a day that's fine on driving alone can blow a 9:30 PM check-in once a 75–90 min dinner and its detour are counted. Pre-booking, flag it so the plan can change; if the item is already booked, operate manage-only — re-flag and advise, never rebook.
@@ -66,7 +85,7 @@ Some days have a hard time wall — a lodging **check-in / front-desk cutoff**, 
 
 ## Flag types
 
-`over-packed-travel` · `over-packed-day` · `mislabeled-transit` · `rushed-stop` · `underused-stop` · `geo-inconsistent-lodging` · `departure-day-backtrack` · `deadline-risk` · `weather-risk` · `budget-risk` · `safety-risk` · `legality-risk` · `route-risk` · `included-meal-overlap`
+`over-packed-travel` · `over-packed-day` · `mislabeled-transit` · `rushed-stop` · `underused-stop` · `geo-inconsistent-lodging` · `backtrack` · `departure-day-backtrack` · `deadline-risk` · `weather-risk` · `budget-risk` · `safety-risk` · `legality-risk` · `route-risk` · `included-meal-overlap` · `sunset-conflict` · `service-window-miss` · `fuel-gap`
 
 ## Daylight and usable daytime
 
@@ -74,11 +93,13 @@ A day's capacity is its **usable daytime**, derived from the date and latitude (
 
 ## Time-validity
 
-Each stop carries **opening hours / closed-days / a seasonal window** (from the discovery step). Test them against when the day's meal-inclusive timeline actually arrives: a stop reached after closing, shut that weekday, out of season, or daylight-only but reached after dark can't be done as drawn → `deadline-risk` (the same flag a hard reservation cutoff uses).
+Each stop carries **opening hours / closed-days / a seasonal window** (from the discovery step), ideally `hoursOnVisitDay` for the **weekday** it's planned on. Test them against when the day's meal-inclusive timeline actually arrives: a stop reached after closing, shut that weekday, out of season, or daylight-only but reached after dark can't be done as drawn → `deadline-risk` (the same flag a hard reservation cutoff uses). For a stop with no weekday hours (added by the user, or from before discovery captured them), search for that weekday's hours.
+
+**Closure recency.** A stop whose newest reviews mention it closing, being removed, or "no longer" doing what the plan wants it for (`closureSignal` from discovery, or found while checking hours) → `deadline-risk` with the review's date and quote. Show every hours finding with its **source and how recent it is** (*"Sat closed · Google listing, updated Aug 2026"*), so the traveler can judge a stale listing.
 
 ## Party-scaled pacing
 
-Scale the thresholds above to who's travelling and the stated pace preference. A family with young children, travellers with accessibility needs, or a "relaxed pace" traveller hits over-packed sooner — add buffer and lower the heavy-day bar; a solo "see-everything" traveller tolerates more. **Must-do anchors are fixed:** rebalance the day around them, never propose cutting one.
+Scale the thresholds above to who's travelling and the stated pace preference — and to any **saved pace adjustment** from earlier trips (`pace_adjustment` in the state file, passed in by the main thread; see `SKILL.md`, Follow-up wrap-up). Apply it as written (e.g. "max 4 planned stops per day") and say in the verdict that it came from the traveler's past trips. A family with young children, travellers with accessibility needs, or a "relaxed pace" traveller hits over-packed sooner — add buffer and lower the heavy-day bar; a solo "see-everything" traveller tolerates more. **Must-do anchors are fixed:** rebalance the day around them, never propose cutting one.
 
 ## Weather
 

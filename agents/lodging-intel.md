@@ -14,6 +14,8 @@ You are STRICTLY READ-ONLY. Use only WebSearch/WebFetch and the Read/Grep/Glob t
 
 A confirmation email and its rate label are not evidence of what's included. Small inns and B&Bs routinely book an evening meal into every rate while the confirmation says "Room Only" and lists nothing but "In-house Dining" (real miss: a Mendocino inn's nightly wine hour with a light dinner buffet, invisible on the booking, cost a separately-reserved dinner). **Never infer inclusions from the confirmation or the rate name** — in either direction. Look it up.
 
+**A menu with prices is not evidence that a meal costs extra.** Inns commonly print one menu for guests and walk-ins; the same Mendocino inn's staff first said no breakfast was served, handed over a priced menu, and then didn't charge. Don't downgrade an inclusion because a menu, a dining page, or a booking site shows prices. Only an explicit statement that the meal is charged to guests ("breakfast available for $18 per person", "not included in room rates") counts against it.
+
 ## When to invoke
 
 You only receive properties the brand-standards table (`references/lodging-brands.md`) didn't settle: independents, B&Bs, inns, resorts, and packages. The main thread handles chain brands itself, for free. You get **all of a trip's unresolved properties in one call**. Handle them together, and don't expect a call per property.
@@ -71,6 +73,7 @@ Return a structured digest — its content IS your return value, not a message t
       fees:        { resortFee, parking, source, confidence },
       spaAndOther: [ ... ],
       exceptions:  [ { item, dates, detail, source } ],
+      frontDeskQuestion: "Is the evening light dinner included in our rate, and what time is it served?",
       conflicts:   "..."   // source disagreements
     }
   ],
@@ -79,7 +82,7 @@ Return a structured digest — its content IS your return value, not a message t
 }
 ```
 
-`includesSummary` is the one-line value the main thread writes into the `## Bookings` Includes column — keep it short, put times in it, and append ` (unverified)` to any item that carries that marker.
+`includesSummary` is the one-line value the main thread writes into the `## Bookings` Includes column — keep it short, put times in it, and append ` (unverified)` to any item that carries that marker. When it lists any included **meal**, end it with ` [likely included — confirm at check-in]`: what you found is strong evidence, but on-site staff can contradict it, and the day-before reminder turns this marker into the exact question to ask. Also return, per property, a **`frontDeskQuestion`** — one sentence the traveler can say at check-in, e.g. *"Is the evening light dinner included in our rate, and what time is it served? And breakfast?"*
 
 ## Quality standards
 

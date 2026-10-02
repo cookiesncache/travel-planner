@@ -6,8 +6,35 @@ Organize the plan by day. For each day include:
 - Date and location
 - Transport legs (departures, arrivals, transfers)
 - Accommodation (both check-in and check-out dates), with any **included meals** as timed lines (see `### Includes` below)
-- Activities and bookings with times where known
+- Activities and bookings with times where known, **ordered along the day's direction of travel**, with the added time on any stop that doubles back (see `### Route order and backtracks` below)
 - Any relevant notes (e.g. confirmation numbers, addresses)
+- Items cut along the way, struck through with their reason (see `## Cut log` below)
+
+### Route order and backtracks
+
+Within each day, list stops in the order the day actually drives them: along the direction of travel, from the morning's lodging toward the night's. When a stop sits behind the traveler (back across a bridge, south of a turnoff while heading north), keep it if they want it, but say what it costs on its own line, from feasibility's `backtrack` finding:
+
+```markdown
+- Lappert's Ice Cream, Sausalito — +50 min round trip, opposite direction (SFO is south of the Golden Gate)
+```
+
+The traveler weighs it before the day starts instead of discovering it in the car. Re-check whenever the day's stops change — a moved dinner can turn an on-route stop into a backtrack (see `feasibility-integration.md`).
+
+## Cut log
+
+When the traveler drops a planned stop or downgrades a booking **during the trip** ("skip Bixby, we're behind"), record it: strike the item through in its day and append a reason code, then add a row here. Recording a cut the user just made is a user-directed change, so it needs no separate confirmation.
+
+```markdown
+## Cut log
+
+| Date | Item | Reason | Note |
+|---|---|---|---|
+| 2026-09-27 | Bixby Bridge viewpoint | time | ran late out of Big Sur |
+| 2026-09-28 | Lappert's, Sausalito | backtrack | north of the bridge, SFO south |
+| 2026-09-26 | Cafe Beaujolais dinner → dessert only | interest | inn served dinner |
+```
+
+Reason codes — exactly one per cut: **`time`** (ran out of day) · **`backtrack`** (doubled back) · **`interest`** (no longer wanted) · **`closed`** (shut, gone, or out of season on the day) · **`budget`** (cost). Infer the code from what the traveler said; ask in a few words only if nothing they said points to one. A downgrade (dinner → drinks) is logged as a cut with its reason. The Follow-up wrap-up reads this table to propose a pace adjustment for the next trip (see `SKILL.md`, Step 1, trip passed).
 
 ## Bookings
 
@@ -24,11 +51,14 @@ Format:
 
 | ID | Item | Confirmation # | Payment status | Includes |
 |---|---|---|---|---|
-| tyo-bk1 | Tokyo flight (JAL 123) | ABC123 | prepaid | — |
-| tyo-bk2 | Hotel Shinjuku (3 nights) | XYZ789 | due-on-arrival | Breakfast buffet 6:30–10; parking ¥2,000/night |
-| tyo-bk3 | Sushi-making class | DEF456 | due-on-arrival | — |
-| tyo-bk4 | Ryokan Hakone (1 night) | GHI012 | prepaid | Kaiseki dinner 6–8 PM; breakfast 7:30–9 |
+| tyo-bk1 | Tokyo flight (JAL 123) | ABC123 | paid in full | — |
+| tyo-bk2 | Hotel Shinjuku (3 nights) | XYZ789 | pay at property | Breakfast buffet 6:30–10 (brand standard); parking ¥2,000/night [likely included — confirm at check-in] |
+| tyo-bk3 | Sushi-making class | DEF456 | unknown | — |
+| tyo-bk4 | Ryokan Hakone (1 night) | GHI012 | deposit paid | Kaiseki dinner 6–8 PM; breakfast 7:30–9 [likely included — confirm at check-in] |
+| tyo-bk5 | Business hotel Kyoto (2 nights) | JKL345 | pay at property | none found |
 ```
+
+**Payment status** uses the spending file's evidence-based enum — `paid in full` · `deposit paid` · `pay at property` · `points` · `unknown` — and the same rules: a status other than `unknown` or `pay at property` needs a receipt or charge, never just a rate label (see `spending-integration.md`).
 
 (An unpriced booking like `tyo-bk3` — confirmed but no amount yet — still gets a row here; its Amount stays blank in the spending file until known.) The ID column uses the same item IDs as the plan body, the Sync State ledger (see `sync-protocol.md`), and the spending file (column A) — a three-way join. Bookings is the identity view, Sync State is the sync view, the spending file is the money view, all joined by ID.
 
@@ -42,9 +72,10 @@ What a stay includes — meals, evening receptions, and the fees and amenities t
 Neither tier takes anything from the confirmation email or rate label: small inns and B&Bs routinely include an evening meal while the confirmation says "Room Only" (see `email-integration.md`).
 
 - **Values.** A short summary with times — e.g. `Breakfast (a la carte); evening wine hour + light dinner ~5:30–6:30` — or **`none found`** when the lookup ran and found nothing. **Blank means "not looked up yet"** and is the backfill trigger; never leave a looked-up row blank, and never write `none found` without a lookup. Non-lodging rows carry `—`.
+- **`[likely included — confirm at check-in]`** — append to any value that lists an included **meal** found by lookup — brand table or `lodging-intel` — rather than stated on the confirmation itself. A lookup is strong evidence, not proof: at Brewery Gulch Inn the confirmation said "Room Only", staff first said there was no breakfast and handed over a priced menu, and then didn't charge for it. Remove the marker only when the user reports the property confirmed it, or the confirmation itself states the meal. It doesn't lower the overlap check's confidence; it tells the traveler to ask.
 - **`(unverified)`** — append to any item whose only support is reviews older than ~18 months.
 - **When it's written.** On capture, the Includes value rides the same authorized write that adds the `## Bookings` row — no separate confirmation. **Backfilling** an existing row is a Claude-initiated plan update and goes through gate 1 (one confirmation for the batch).
-- **Day-by-day body.** Also place each included meal in its day as a timed line under the accommodation — e.g. `Included at inn: evening wine hour + light dinner ~5:30–6:30 PM (brewerygulchinn.com)` — on every night (dinner) or morning (breakfast) the stay covers, minus any `exceptions` the agent reported. This is what feasibility reads as a meal block, and what the artifact renders in the day card.
+- **Day-by-day body.** Also place each included meal in its day as a timed line under the accommodation — e.g. `Included at inn: evening wine hour + light dinner ~5:30–6:30 PM — likely included, ask at check-in (brewerygulchinn.com)` — on every night (dinner) or morning (breakfast) the stay covers, minus any `exceptions` the agent reported. This is what feasibility reads as a meal block, and what the artifact renders in the day card.
 - **Tables written before this column existed.** Add the column on the next write to the plan; existing lodging rows start blank and are picked up by backfill.
 
 The artifact is rendered from the markdown, so the Includes column and the day-body lines appear in its bookings table and day cards with no separate step.
@@ -58,14 +89,16 @@ Format:
 ```markdown
 ## Spending
 
-Total spent **$1,050** of **$3,000** budget · **$1,950** remaining · **$600** still due in person.
+Trip total **$1,518** of **$3,000** budget · **$1,482** remaining · **$603** due at property · **$233** balance still to be charged.
 Full breakdown with live formulas: `tokyo-spending.xlsx`.
-*(1 unpriced booking not yet in the total.)*
+*(1 unpriced booking not yet in the total · 1 payment unverified.)*
 ```
 
 - The summary is a **read-only echo** of the recalculated spending file — refresh it after every change; never hand-edit it to disagree with the file.
 - **Amount unknown** (not in the confirmation, or imported from a connector that carries no price) — the spending file leaves that Amount blank (excluded from the total, never counted as $0); append the "N unpriced bookings" note here so Remaining is never silently wrong.
 - **No budget set** (from intake, Step 1) — omit the budget and remaining figures until one is established.
+- **Payment status unknown** — append "N payments unverified" so a booking with no charge evidence is never read as settled.
+- Drop any figure that's zero (no "$0 due at property").
 
 ## Spending in deliverables
 

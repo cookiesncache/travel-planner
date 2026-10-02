@@ -1,5 +1,29 @@
 # Roadmap
 
+## California road-trip lessons — ✅ implemented (2026-10-02, v1.6.0)
+
+From the handoff written after the Sep 20–29 California road trip. It supersedes the lodging-amenities handoff (v1.5.0) and carries item 1 forward. Traveler-specific preferences stay in personal memory; everything here is general.
+
+1. **Included amenities, finished.** A priced menu is not evidence a meal costs extra (Brewery Gulch staff said "no breakfast", handed over a priced menu, then didn't charge). Any included meal found by lookup, brand table included, carries `[likely included — confirm at check-in]`, and `lodging-intel` returns a `frontDeskQuestion` that the day-before reminder quotes word for word. The traveler's answer clears or corrects the marker.
+2. **Totals vs. deposits, proof of payment.** Curry Village (16Y4WB) was logged at its $232.56 deposit, not its $465.12 total; Brewery Gulch (OVXLYY) was marked "Prepaid" with no charge evidence. `booking-intel` now extracts the total plus `deposit` / `balanceDue` / `balanceDueDate`, an evidence-based `paymentStatus` (`paid in full` · `deposit paid` · `pay at property` · `unknown`), and a charge date and amount only from a receipt. It also returns a `payments` list to settle existing bookings later. The spending sheet gains Deposit, Balance due by, Charge verified, a Balance due (home) formula, and summary lines for balances still to be charged and unverified payments. `deposit paid` creates a verify-the-balance task. **The script now reads existing files by header name**, so pre-1.6 files (`Amount` / `FX→home`, `prepaid` / `due-on-arrival`) migrate on their next regeneration without losing hand edits.
+3. **Legal access.** Discovery tags `access: legal | permit | restricted | trespass-only | closed` with a source, suppresses the last two, and offers the nearest legal alternative when the user names one (Mossbrae Falls → McCloud Falls).
+4. **Hours for the actual day, plus closure recency.** `hoursOnVisitDay` for the visit's weekday, `hoursSource` / `hoursAsOf`, and a `closureSignal` from the newest reviews. Feasibility tests hours on the weekday and shows each finding's source and age.
+5. **Route order and backtrack cost.** Stops are ordered along the direction of travel. A new `backtrack` flag puts the added time on the stop's line (`+50 min round trip, opposite direction`). It re-runs whenever a day's stops change, mid-trip included.
+6. **Fixed windows.** New flags `sunset-conflict` (reservation or drive within ~30 min of sunset on a scenic day), `service-window-miss` (airport/rental/ferry service hours vs. the real window, airline cutoffs included), and `fuel-gap` (>~60 mi with no station open that day; chargers for EVs).
+7. **Learning from cuts.** Mid-trip drops go into a `## Cut log` with one reason code (`time` · `backtrack` · `interest` · `closed` · `budget`). The Follow-up wrap-up summarizes them and, with 3+ cuts and a clear pattern, proposes one `pace_adjustment` under gate 1. It's saved at the top level of the state file and read by the next trip's intake and feasibility.
+
+**Files.** `agents/booking-intel.md`, `agents/activity-discovery.md`, `agents/feasibility-check.md`, `agents/lodging-intel.md`, `SKILL.md`, `email-integration.md`, `spending-integration.md`, `generate_spending_xlsx.py`, `itinerary-integration.md`, `discovery-integration.md`, `feasibility-integration.md`, `sync-protocol.md`, `task-checklist.md`, `commands/checkin.md`, `commands/status.md`, `README.md`.
+
+**Acceptance tests (from the handoff).**
+- (1a) Brewery Gulch replay raises `included-meal-overlap` with a source.
+- (1b) A "Room Only" label still yields the included dinner.
+- (1c) A chain hotel with no included meals shows `none found` and raises no flag.
+- (2a) Curry Village replay logs a $465.12 total and a $232.56 deposit.
+- (2b) Brewery Gulch replay logs `unknown` until a charge is supplied.
+
+2a and 2b are **verified against the script**: a formula-evaluating check run on 2026-10-02 passed 26/26, covering the demo totals, both replays, a later charge settling Brewery Gulch, the balance-to-deposit derivation, and migration of a real pre-1.6 file with hand edits. That run had no LibreOffice, so it used a purpose-built evaluator for `IF`/`AND`/`OR`/`SUM`/`SUMIF`/`COUNTIF`; a LibreOffice recalc is still worth one pass. 1a–1c and items 3–7 are prompt behavior. They need a live replay against the trip's plan, which hasn't been run.
+
+---
 ## Lodging-included meals & amenities — ✅ implemented (2026-09-26, v1.5.0)
 
 **The miss.** California road trip, Sep 26, Brewery Gulch Inn (Mendocino). The plan had a 7:00 PM dinner at Cafe Beaujolais booked. On arrival the inn had dinner ready: its evening wine hour with a light dinner buffet (recently bento boxes) comes with every room rate. The confirmation said rate "Room Only" and listed only "In-house Dining". Hotels.com lists "Free Bento box Dinner", and reviews call the buffet a full dinner, so this was knowable before the reservation.

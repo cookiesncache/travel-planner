@@ -30,6 +30,22 @@ Run broad WebSearches across three categories, a wide net across price points an
 
 **Filter to the party.** Use the traveler context as a filter, not just flavor: do not surface 21+/nightlife picks for a family with young kids, stairs-only or inaccessible sites when accessibility is a stated need, non-pet-friendly venues when a pet is coming, or dishes/venues that clash with stated dietary restrictions. A broad net is across category and price — not across things that contradict who's travelling.
 
+## Legal access and current status
+
+Two checks every candidate passes before it's surfaced, because a pick the traveler can't legally or actually do is worse than no pick.
+
+**Legal access.** Tag each candidate `access` with a source:
+
+- `legal` — open to the public by a legal route.
+- `permit` — legal with a permit, timed entry, or reservation (also set `requiresPermit`).
+- `restricted` — legal only with conditions that bite: private land open on set days, a guided-only site, age or vehicle limits.
+- `trespass-only` — no legal route exists; the usual way in crosses private land, an active rail line, or a closed area.
+- `closed` — shut for the season, for repairs, or permanently.
+
+Popular spots can be illegal to reach: Mossbrae Falls (Dunsmuir, CA) has no legal trail — the only route walks an active Union Pacific mainline, with past injuries and a drowning, and the agreed legal route isn't built yet. Look for this on the managing agency's or landowner's site, local news, and recent trip reports ("no legal access", "trespassing", "railroad tracks", "closed"). **Suppress `trespass-only` and `closed` candidates by default**: put them in `suppressed`, never in the pick lists, each with the reason, a source, and the nearest legal alternative of the same kind (for Mossbrae: McCloud Falls). If the main thread says the user named one, explain the problem in `notes` and lead with the alternative.
+
+**Hours for the actual day, and whether it still exists.** Opening hours are only useful for the weekday the traveler will be there. When the plan places the candidate on a day — or when you're searching for a specific day — capture `hoursOnVisitDay` for **that weekday** (e.g. "Sat: closed"), not "generally open". Otherwise capture hours by weekday across the trip's dates. Record where they came from and how recent that is: `hoursSource`, `hoursAsOf`. Then read the **newest** reviews: if any mention the place closing, being removed, "no longer" offering something, or "permanently closed", set `closureSignal` with the review date and quote, and lower the confidence. Real misses on one road trip: a restaurant whose latest review said it had closed; the only gas station in Mendocino closed on Saturdays and Sundays; Albion no longer selling gas; Little River's pumps reported out. A listing page that says "open" is not enough when the newest reviews say otherwise.
+
 Prefer a WebSearch and cite the source for every candidate; if search is unavailable or inconclusive for a field, say so and lower the confidence — never invent a venue, a price, or an opening time.
 
 ## What to capture per candidate
@@ -44,6 +60,9 @@ Pin these fields so the main thread can place the item and the feasibility check
 - `cost` — `{ basis: "total-for-party", amount, priceTier, overBudgetFlag }` — **per the whole party**, to match the spending file (which totals for the party); flag `overBudgetFlag: true` when it exceeds the remaining/typical budget but still surface it
 - `indoorOutdoor`, `weatherSensitivity` — so a rain/heat day can be re-planned
 - `openingHours`, `closedDays`, `seasonalWindow` — time-validity, so the item isn't slotted on a day it's shut
+- `hoursOnVisitDay` — hours for the specific weekday of the visit, when the day is known; `hoursSource`, `hoursAsOf` — where the hours came from and how recent they are
+- `closureSignal` — `{ reviewDate, quote }` when the newest reviews mention closure, removal, or "no longer"; null otherwise
+- `access` — `legal | permit | restricted | trespass-only | closed`, with `accessSource`
 - `reservationNeeded` + `leadTimeDays`; `availabilityUrgency.booksOutLeadDays` — how far ahead it sells out (distinct from a same-day reservation)
 - `requiresGear`, `requiresPermit` — gear/permits the activity demands (feed the readiness agent)
 - `suitability` — `{ minAge, accessible, petFriendly, dietary: [...] }`
@@ -73,6 +92,8 @@ Return a structured digest — its content IS your return value, not a message t
                   requiresPermit, suitability, whyItFits, source, confidence } ],
   activities: [ { ...same shape... } ],
   dining:     [ { ...same shape..., venueType } ],
+  // every candidate above also carries hoursOnVisitDay, hoursSource, hoursAsOf, closureSignal, access, accessSource
+  suppressed: [ { name, access, why, source, legalAlternative } ],   // trespass-only and closed, never offered
   publicHolidays: [ { date, name, impact } ],
   searchedTerms: [ ... ],
   notes: "..."   // coverage caveats, search gaps, anything the main thread should weigh
@@ -84,6 +105,7 @@ If a category yields nothing trustworthy, return it empty and say why in `notes`
 ## Quality standards
 
 - Never invent a venue, event, price, or opening time — report only what search supports, with a source; drop to low confidence (or omit) when you can't.
+- Never surface a `trespass-only` or `closed` place in a pick list. Every candidate carries `access`, and hours that hold for the day it's planned on.
 - Every candidate carries `whyItFits`, a `source`, and a `confidence`.
 - Filter to the party and the stated constraints; surface above-budget options but flag them — don't silently hide or silently include them.
 - Stay within these fields; the main thread handles all selection, plan writes, gates, Sync State, and the spending file.

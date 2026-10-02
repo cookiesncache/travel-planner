@@ -26,12 +26,24 @@ The path to the travel plan markdown file — your dedup anchor: its `## Booking
 Use whichever search/read tools the connected email app exposes. Run targeted queries for:
 - **Confirmations** — flights ("flight confirmation", "e-ticket"), hotels ("reservation", "confirmation"), rental cars ("car hire / rental confirmation"), tours/tickets.
 - **Cancellations & changes** — "cancelled", "cancellation", "refund", "reschedule", "schedule change", "itinerary change" — for the same vendors / trip.
+- **Payment evidence** — "receipt", "payment received", "payment confirmation", "charged", "deposit", "balance due", "final payment" — for the same vendors / trip, so each booking's payment status rests on a charge, not a promise.
 
 Where possible, narrow by confirmations whose **content references dates in the trip range**, not by the email's received date.
 
 ## What to extract
 
-Only: booking type, vendor, date(s), confirmation number, **amount / total / price where the confirmation states it**, and — for a cancellation — what it cancels or changes. (These are structured confirmation fields, not a body summary, so extracting them does not violate the no-body rule.) **Do not read or summarize full email bodies.** Note a light reference to each source email (subject + sender) so the user can verify; never the body.
+Only: booking type, vendor, date(s), confirmation number, the money fields below, and — for a cancellation — what it cancels or changes. (These are structured confirmation fields, not a body summary, so extracting them does not violate the no-body rule.) **Do not read or summarize full email bodies.** Note a light reference to each source email (subject + sender) so the user can verify; never the body.
+
+**Money fields — the total, not the deposit.**
+
+- `amount` — the **booking total**: the full price of the stay or service, taxes and fees included. Never the deposit, and never a single installment. A stay charged in two installments has one total (real miss: a $465.12 stay was logged at its $232.56 deposit, and the second installment then looked like a double charge). If the email states only a deposit and a balance, the total is their sum. Use null if no total can be established.
+- `deposit`, `balanceDue`, `balanceDueDate` — when the email states them.
+- `paymentStatus` — exactly one of:
+  - `paid in full` — a receipt, charge notification, or statement shows the full amount charged.
+  - `deposit paid` — one shows the deposit charged, with a balance still to come.
+  - `pay at property` — the confirmation says payment is taken at the property, and no charge is shown.
+  - `unknown` — anything else. **A rate label ("Prepaid", "Pay now", "Advance purchase") or a statement that a deposit or total "will be charged" is not evidence of payment.** Report `unknown` rather than infer it (real miss: a lodging recorded as "Prepaid" with no charge evidence, then a "$556.50 due on arrival" notice sent the traveler searching for a payment that had in fact posted the day after booking).
+- `chargeDate`, `chargeAmount` — **only** from a receipt, charge notification, or statement that shows the charge. Never from the confirmation's promise of a future charge.
 
 ## Cross-reference against the plan
 
@@ -43,6 +55,7 @@ Only: booking type, vendor, date(s), confirmation number, **amount / total / pri
 - `missing` — a valid confirmation not yet in the plan.
 - `flagged` — structurally incomplete (missing return leg, no confirmation number) or payment-rejected.
 - `cancelled` — a cancellation or material change to an item that is (or was) in the plan.
+- `payments` — new payment evidence (a receipt, a balance charge, a "due on arrival" notice) for a booking already in the plan. Match by confirmation number, or vendor + dates. This is how a booking captured as `unknown` or `deposit paid` gets settled later.
 
 ## Output format
 
@@ -50,8 +63,11 @@ Return a structured digest — its content IS your return value, not a message t
 
 ```
 {
-  missing:   [ { type, vendor, dates, ref, amount, emailRef } ],
+  missing:   [ { type, vendor, dates, ref, amount, deposit, balanceDue, balanceDueDate,
+                 paymentStatus, chargeDate, chargeAmount, emailRef } ],
   flagged:   [ { type, vendor, dates, issue, amount, emailRef } ],
+  payments:  [ { planItem, ref, paymentStatus, chargeDate, chargeAmount, deposit,
+                 balanceDue, balanceDueDate, emailRef } ],   // new payment evidence for bookings ALREADY in the plan
   cancelled: [ { type, vendor, dates, planItem, emailRef } ],
   searchedTerms: [ ... ],
   notes: "..."   // e.g. "email not connected", coverage caveats
