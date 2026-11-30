@@ -18,7 +18,15 @@ The plugin reads an absent `itinerary_artifact` as "never offered". On the next 
   - No Includes backfill or overlap check once a trip has fully passed.
   - Guidance for converting a bullet-list `## Bookings` into the table.
   - Best Western and AC Hotels added to `lodging-brands.md`.
-- **Not yet run:** the full feasibility pass (items 5–6; it stopped at the usage limit), item 7, and a LibreOffice recalc (not installed).
+- **Also passed:**
+  - **Items 5–6, full feasibility pass over all 9 days.**
+    - Backtracks carry their cost on the stop's line: Keys View twice +70 min, Boardman +45, Sausalito +95, McWay +50.
+    - `sunset-conflict` was caught on 6 days.
+    - `service-window-miss` caught Village Grill's 5 PM close and the shoulder-season Pfeiffer Beach gate, and cleared the SFO rental and JetBlue windows.
+    - `fuel-gap` was caught for Lee Vining → Valley, the Smith River canyon, and CA-128.
+    - It predicted the trip's real cuts (Lappert's, Bixby, the Beaujolais downgrade) before they happened.
+  - **Item 7:** with 3 cuts across 3 reasons, the wrap-up reports and proposes nothing. With 4 `time` cuts out of 5, it proposes one `pace_adjustment` ("max 4 planned stops per day") under gate 1, placed at the top level of the state file.
+- **Not yet run:** a LibreOffice recalc of the spending file (not installed on the test machine).
 
 **Distribution.** On 2026-11-30 the `claude-plugins` marketplace entry dropped its SHA pin, which had held users at v1.3.1, so it now follows `main`. **A release is now just a `version` bump in `plugin.json` pushed to `main`.** Users get an update only when the version changes, so every user-facing change needs a bump.
 
