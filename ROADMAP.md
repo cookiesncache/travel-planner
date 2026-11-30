@@ -16,7 +16,12 @@ Intake used to ask for the same facts on every trip: home currency, nationality,
 
 **Files.** `.claude-plugin/plugin.json`, `SKILL.md`, `agents/feasibility-check.md`, `agents/trip-readiness.md`, `agents/activity-discovery.md`, `commands/plan.md`, `commands/feasibility.md`, `commands/readiness.md`, `README.md`.
 
-**Open.** Not yet observed live: the enable-time dialog, and a run with values set. Also unknown: whether an update from a pre-1.7.0 version re-prompts, and whether command markdown is substituted.
+**Tested (2026-11-29, CLI 2.1.260, headless with `--plugin-dir`).** `claude plugin validate` passes for the manifest, skills, agents, and commands.
+- **Unset values** stay as the literal placeholder in both the skill and the agents. The model read all five as not set and asked the full intake, including the new origin question.
+- **Set values** (`home_currency: EUR`, `home_airport: DUB`, supplied through a `--settings` file under `pluginConfigs.<id>.options`) were substituted. The other three stayed placeholders.
+- **Intake with values set** didn't ask for currency or airport, stated the defaults in one line, and honored a per-trip override (*"flying out of London Heathrow this time"* → LHR for that trip only, not written back).
+
+**Open.** Not yet observed: the enable-time dialog itself. Also unknown: whether an update from a pre-1.7.0 version re-prompts, and whether command markdown is substituted.
 
 ---
 ## California road-trip lessons — ✅ implemented (2026-10-02, v1.6.0)
