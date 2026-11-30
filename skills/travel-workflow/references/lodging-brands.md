@@ -32,9 +32,10 @@ Brand standards are the common case, not a guarantee. Individual properties and 
 | Hyatt Place | Breakfast | — |
 | Hyatt House | Breakfast | — |
 | La Quinta | Breakfast | — |
+| Best Western / Best Western Plus | Breakfast (hot at most North American properties) | — |
 | Comfort Inn / Comfort Suites / Quality Inn / Sleep Inn | Breakfast | — |
 | Candlewood Suites | none found (no breakfast) | — |
-| Hilton Garden Inn / Courtyard / Holiday Inn | none found (breakfast usually paid) | — |
+| Hilton Garden Inn / Courtyard / Holiday Inn / AC Hotels | none found (breakfast usually paid) | — |
 | Hilton / DoubleTree / Marriott / Sheraton / Westin / Hyatt Regency / Grand Hyatt / Renaissance / Kimpton | none found | — |
 
 Full-service rows don't cover **resort or destination fees and parking**. Add `resort fee / parking not checked` to the Includes value; feasibility's budget check treats that as unknown rather than zero.

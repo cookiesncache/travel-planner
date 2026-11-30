@@ -47,7 +47,7 @@ A meal the lodging includes (from the `## Bookings` **Includes** column and the 
 
 An included meal marked `(unverified)` still flags, at lower confidence, with a suggestion to confirm with the property. An Includes value of `none found` or a blank value never flags.
 
-**This check is plan-local and runs regardless of trip status.** Unlike the rest of feasibility, it needs no search and isn't moot once travel is underway — the real miss happened on the night itself. The main thread runs it directly (no agent) whenever an Includes value is written or a dining item is added, and on every check-in for the **remaining** days of an in-progress trip. The `feasibility-check` agent also emits it as part of a full run.
+**This check is plan-local and runs for upcoming and in-progress trips alike.** Unlike the rest of feasibility, it needs no search and isn't moot once travel is underway — the real miss happened on the night itself. Once a trip has **fully passed**, skip it, along with the Includes backfill that feeds it, unless the user asks: there's no meal left to plan around. The main thread runs it directly (no agent) whenever an Includes value is written or a dining item is added, and on every check-in for the **remaining** days of an in-progress trip. The `feasibility-check` agent also emits it as part of a full run.
 
 ## Route order and backtracks
 

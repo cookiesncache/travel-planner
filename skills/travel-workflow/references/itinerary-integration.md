@@ -77,6 +77,7 @@ Neither tier takes anything from the confirmation email or rate label: small inn
 - **When it's written.** On capture, the Includes value rides the same authorized write that adds the `## Bookings` row — no separate confirmation. **Backfilling** an existing row is a Claude-initiated plan update and goes through gate 1 (one confirmation for the batch).
 - **Day-by-day body.** Also place each included meal in its day as a timed line under the accommodation — e.g. `Included at inn: evening wine hour + light dinner ~5:30–6:30 PM — likely included, ask at check-in (brewerygulchinn.com)` — on every night (dinner) or morning (breakfast) the stay covers, minus any `exceptions` the agent reported. This is what feasibility reads as a meal block, and what the artifact renders in the day card.
 - **Tables written before this column existed.** Add the column on the next write to the plan; existing lodging rows start blank and are picked up by backfill.
+- **Plans whose `## Bookings` is a bullet list** (written before the table format). Convert it to the table in the same write as the backfill. Keep every row's ID, confirmation number, and details; move addresses, phone numbers, and history notes into the Item cell rather than dropping them. Propose the conversion with the Includes values under gate 1, saying plainly that it's a format change and nothing is removed.
 
 The artifact is rendered from the markdown, so the Includes column and the day-body lines appear in its bookings table and day cards with no separate step.
 
@@ -143,7 +144,7 @@ Treat it as an import, because that is what it is — a change made outside the 
 
 ### Migrating an existing trip
 
-A trip planned before artifacts became the default has a markdown plan and no page — its state-file entry has no `itinerary_artifact` line. On the first session that touches such a trip, **offer once**, and because this is a first publish, the offer carries the upload disclosure above:
+A trip planned before artifacts became the default has a markdown plan and no page — its state-file entry has no `itinerary_artifact` line. First rule out a page that already exists: check for a legacy `artifact_url` key or a claude.ai artifact link in the plan's header (see `sync-protocol.md`). If there is one, record it and skip the offer. Otherwise, on the first session that touches such a trip, **offer once**, and because this is a first publish, the offer carries the upload disclosure above:
 
 > "This trip's itinerary is markdown-only. I can publish it as a private page on claude.ai — that uploads the day-by-day plan and your confirmation numbers to Anthropic's servers, visible only to you until you share it. The markdown file stays the source of truth either way. Want me to?"
 

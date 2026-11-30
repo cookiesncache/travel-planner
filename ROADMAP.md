@@ -1,5 +1,28 @@
 # Roadmap
 
+## Existing itinerary pages recognized — ✅ fixed (2026-11-30, v1.7.1)
+
+**The bug.** The California and Hawaii trips both have published pages, but the plugin didn't know about either:
+- **Hawaii:** its state-file entry stores the link as `artifact_url`. That's the name used in the pre-v1.4.0 handoff, `HANDOFF_itineraries-as-artifacts.md`, but the plugin shipped `itinerary_artifact`.
+- **California:** its entry stores no link at all. The link is only in the plan file's header.
+
+The plugin reads an absent `itinerary_artifact` as "never offered". On the next check-in it would therefore offer a "first publish" for either trip, and could publish a duplicate page.
+
+**Fix.** Before treating `itinerary_artifact` as absent, look for a legacy `artifact_url` key or a claude.ai artifact link in the plan's header. If either exists, record it as `itinerary_artifact` and refresh that page.
+
+**Files.** `sync-protocol.md`, `itinerary-integration.md`, `SKILL.md`, `commands/checkin.md`.
+
+**v1.6.0 replays (2026-11-30, headless, read-only, against the real California plan).**
+- **Passed:** lodging 1a–1c (Brewery Gulch overlap with the 7 PM Cafe Beaujolais table, sourced; "Room Only" still yields the dinner; AC Hotel comes back `none found` with no flag). Item 3: Mossbrae is suppressed as `trespass-only`, with McCloud River Falls as the legal alternative. Item 4: hours are checked for the visit's weekday, and closures from recent reviews.
+- **Fixes from the replays:**
+  - No Includes backfill or overlap check once a trip has fully passed.
+  - Guidance for converting a bullet-list `## Bookings` into the table.
+  - Best Western and AC Hotels added to `lodging-brands.md`.
+- **Not yet run:** the full feasibility pass (items 5–6; it stopped at the usage limit), item 7, and a LibreOffice recalc (not installed).
+
+**Distribution.** On 2026-11-30 the `claude-plugins` marketplace entry dropped its SHA pin, which had held users at v1.3.1, so it now follows `main`. **A release is now just a `version` bump in `plugin.json` pushed to `main`.** Users get an update only when the version changes, so every user-facing change needs a bump.
+
+---
 ## Traveler defaults via `userConfig` — ✅ implemented (2026-11-29, v1.7.0)
 
 Intake used to ask for the same facts on every trip: home currency, nationality, dietary needs, and accessibility needs. `plugin.json` now declares them as `userConfig`, plus a new **home airport**, so Claude Code asks once when the plugin is enabled and stores the answers under `pluginConfigs` in the user's settings.
@@ -391,6 +414,15 @@ Each is thin: a `description` + `argument-hint`, `$ARGUMENTS` pass-through, and 
 > **Already delivered (v1.1.0–v1.2.0)** and covering the everyday need without a connector: the standalone-XLSX spending file does local budget + **multi-currency** spend tracking with live formulas, the one-source-of-truth principle, and a connector-aware source-of-truth rule (written, build deferred). `spending-integration.md` already partly satisfies the planned `budget-integration.md`.
 >
 > **Remaining when a quality connector appears:** wire that connector (import/export sync), cost-splitting for groups, and the traveler-type behaviors below.
+>
+> **Re-checked 2026-11-29: still deferred.** The decision is to build this only with **cost splitting**; budget tracking alone isn't worth a connector, since the spending file already does it.
+> - The connector directory has no Splitwise, Tricount, or YNAB connector.
+> - **Orla** is the only listed one with shared expenses ("who owes whom"). It's a full personal-finance app, which is a lot to ask a travel group to adopt.
+> - **PocketSmith** is budgets only.
+> - **Splitwise** is reachable only through third parties: Composio's hosted connector, or community servers that need a Splitwise API key. All are unofficial.
+> - Monarch Money, a budgets and transactions app, was considered as a proof-of-payment source and dropped, because it has no splitting.
+>
+> Revisit when Splitwise or Tricount ships an official connector.
 
 Add a budgeting/cost split app as an optional connector. Especially valuable for groups. The travel plan is the natural home for budget tracking — the connector syncs spend data in and out.
 
