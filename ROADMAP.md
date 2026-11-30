@@ -1,5 +1,24 @@
 # Roadmap
 
+## Traveler defaults via `userConfig` — ✅ implemented (2026-11-29, v1.7.0)
+
+Intake used to ask for the same facts on every trip: home currency, nationality, dietary needs, and accessibility needs. `plugin.json` now declares them as `userConfig`, plus a new **home airport**, so Claude Code asks once when the plugin is enabled and stores the answers under `pluginConfigs` in the user's settings.
+
+**Decisions.**
+- **Five optional `string` fields, with no `default` and no `required`.** Blank means "not set", and the plugin infers or asks exactly as before. A `default: "USD"` would have made "chose USD" look the same as "skipped".
+- **No `options`.** It needs v2.1.271, and older versions can't load the plugin at all. The maintainer's CLI was 2.1.260.
+- **No `sensitive`.** A sensitive value becomes a placeholder in skill and agent text, so the plugin could never read it. The README says the values are stored in plain text and that any of them can be left blank.
+- **Read through `${user_config.KEY}` in `SKILL.md`** (a new `## Traveler defaults` section) and in a short fallback line in `feasibility-check`, `trip-readiness`, and `activity-discovery`. The fallback covers `/feasibility`, `/readiness`, and `/discover` running without the skill loaded. A value the caller passes always wins. Command markdown isn't a documented substitution target, so the commands only point at the fallback.
+- **Precedence.** The conversation beats a setting, for that trip only, and a per-trip answer is never written back to settings. Passport expiry is never a setting. Dietary and accessibility settings describe the user, not companions.
+- **Origin is new.** For trips with flights, the departure and return airport defaults to the home airport. It's passed to feasibility (outbound and return-day legs) and readiness (getting to and from the airport).
+- **`pace_adjustment` stays in the state file.** It's learned from a trip's cuts and is per project; it isn't something the user types in.
+- **Placeholder trap.** Prose in substituted files never spells out the dollar-brace syntax, or that text would be substituted too. It says "an unfilled user_config placeholder" instead.
+
+**Files.** `.claude-plugin/plugin.json`, `SKILL.md`, `agents/feasibility-check.md`, `agents/trip-readiness.md`, `agents/activity-discovery.md`, `commands/plan.md`, `commands/feasibility.md`, `commands/readiness.md`, `README.md`.
+
+**Open.** Not yet observed live: the enable-time dialog, and a run with values set. Also unknown: whether an update from a pre-1.7.0 version re-prompts, and whether command markdown is substituted.
+
+---
 ## California road-trip lessons — ✅ implemented (2026-10-02, v1.6.0)
 
 From the handoff written after the Sep 20–29 California road trip. It supersedes the lodging-amenities handoff (v1.5.0) and carries item 1 forward. Traveler-specific preferences stay in personal memory; everything here is general.

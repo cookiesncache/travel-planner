@@ -58,6 +58,26 @@ If connected, the plugin scans for booking confirmations and flags anything miss
 
 ---
 
+## ⚙️ Settings
+
+When you enable the plugin, Claude Code asks for a few defaults so you don't have to repeat them on every trip. Every field is optional; leave any blank and the plugin asks for it per trip, as before.
+
+| Setting | Used for |
+|---|---|
+| Home currency | Your budget and spending totals (e.g. `EUR`). Unset, it's inferred per trip, falling back to USD. |
+| Home airport | The default departure and return airport (e.g. `SFO`), so departure-day pacing and airport-transfer prep start from home. |
+| Nationality | Visa and entry checks on international trips. Passport expiry is still asked per trip and never stored. |
+| Dietary needs | Filtering dining picks. Covers you only; companions are asked per trip. |
+| Accessibility needs | Filtering activities and relaxing the pacing. Covers you only. |
+
+Anything you say about a specific trip wins over a setting, for that trip only. At the start of planning, Claude says in one line which defaults it's using.
+
+Worth knowing:
+- To change a setting, run `/config` (Claude Code 2.1.269 or later), or edit the plugin's entry under `pluginConfigs` in `~/.claude/settings.json`. If you installed before 1.7.0 and weren't asked, set them there.
+- The values are stored as **plain text** in your settings file. They aren't marked sensitive, because a sensitive value can't be read by the plugin's skill. If you'd rather not store your nationality, dietary needs, or accessibility needs, leave them blank.
+
+---
+
 ## 🔒 How it stays reliable
 
 Two things keep the plan-is-source-of-truth rule reliable — no setup needed:

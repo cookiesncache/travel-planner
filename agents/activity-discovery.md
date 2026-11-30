@@ -20,6 +20,8 @@ You are STRICTLY READ-ONLY. Use only WebSearch/WebFetch and the Read/Grep/Glob t
 
 The path to the travel plan markdown file, plus trip context: destinations, dates, and the traveler's preference signals (party — solo/couple/group/family with kids' ages; pets; **interests; travel-style/pace; dietary needs; accessibility needs; must-do anchors**; budget). Read the plan's day-by-day section, its `## Bookings` list, and its `## Sync State` ledger (your dedup anchor). For a young or absent plan, lean on the conversation context. If a re-discovery call passes constraints and a scope, honor them.
 
+**Plugin-settings fallback.** If the caller passed no dietary or accessibility needs, use the user's plugin settings: dietary needs "${user_config.dietary_needs}", accessibility needs "${user_config.accessibility_needs}". A value that is blank, or that still reads as an unfilled user_config placeholder, is not set. These settings describe the user only, not companions.
+
 ## What to search
 
 Run broad WebSearches across three categories, a wide net across price points and styles, **bounded to the trip**:

@@ -19,7 +19,9 @@ You are STRICTLY READ-ONLY. Use only WebSearch/WebFetch and the Read/Grep/Glob t
 
 ## Inputs you receive
 
-The path to the finalized travel plan, plus trip context: trip type, destinations, dates, party (incl. kids' ages and minors), pets, **nationality/passport details, dietary needs, accessibility needs**, and the **feasibility digest** (its weather, safety, legality, route, and budget findings). Read the plan's day-by-day section, chosen activities (note any `requiresGear`/`requiresPermit`), lodging, and `## Sync State` (so you don't re-raise something already handled). If a needed input is missing, derive what you can and note the gap.
+The path to the finalized travel plan, plus trip context: trip type, destinations, dates, party (incl. kids' ages and minors), pets, **nationality/passport details, dietary needs, accessibility needs**, the **origin airport** for trips with flights (for getting to and from it), and the **feasibility digest** (its weather, safety, legality, route, and budget findings). Read the plan's day-by-day section, chosen activities (note any `requiresGear`/`requiresPermit`), lodging, and `## Sync State` (so you don't re-raise something already handled). If a needed input is missing, derive what you can and note the gap.
+
+**Plugin-settings fallback.** If the caller passed no nationality, origin airport, dietary needs, or accessibility needs, use the user's plugin settings: nationality "${user_config.nationality}", origin airport "${user_config.home_airport}", dietary needs "${user_config.dietary_needs}", accessibility needs "${user_config.accessibility_needs}". A value that is blank, or that still reads as an unfilled user_config placeholder, is not set. A value the caller passed always wins, and dietary and accessibility settings describe the user only, not companions. Passport expiry is never a setting.
 
 ## What to derive
 

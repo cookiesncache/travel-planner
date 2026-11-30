@@ -3,7 +3,7 @@ description: Check whether the current itinerary is realistic — pacing, weathe
 argument-hint: [optional: a day or "the whole trip"]
 ---
 
-Run a **standalone feasibility check** on the current trip plan — do not run the full workflow. Invoke the read-only `feasibility-check` agent against the plan's day-by-day itinerary, passing the trip context (party, pace preference, accessibility, must-do anchors, nationality) and the spending file (its path and the Trip budget value).
+Run a **standalone feasibility check** on the current trip plan — do not run the full workflow. Invoke the read-only `feasibility-check` agent against the plan's day-by-day itinerary, passing the trip context (party, pace preference, accessibility, must-do anchors, nationality, origin airport) and the spending file (its path and the Trip budget value). Take each value from the conversation or the plan; leave out one you don't have, and the agent falls back to the user's plugin settings.
 
 It returns findings — with confidence and sources — across pacing/travel-time, weather, budget, safety, legality, seasonal route viability, and time-validity, each with at least one concrete rebalancing option. Present them grouped by day and let the user decide. This command **surfaces constraints**; it never books or writes a connector, and findings are advisory.
 

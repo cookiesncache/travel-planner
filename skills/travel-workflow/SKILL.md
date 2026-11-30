@@ -32,6 +32,24 @@ One plugin hook (a **sync-back check**) blocks ending a turn until connector wri
 
 See `references/capabilities.md` for all available tools and session capabilities. All tool use is conditional on availability — never hard-stop because a tool is missing. When a capability is missing, mention the connect-to-save benefit **once**, then drop it.
 
+## Traveler defaults
+
+The user can set these once in the plugin's settings. Claude Code asks for them when the plugin is enabled:
+
+- Home currency: ${user_config.home_currency}
+- Home airport: ${user_config.home_airport}
+- Nationality: ${user_config.nationality}
+- Dietary needs: ${user_config.dietary_needs}
+- Accessibility needs: ${user_config.accessibility_needs}
+
+A value that is blank, or that still reads as an unfilled user_config placeholder, is **not set**. Infer or ask for it exactly as Step 1 says. A set value is the default for every trip:
+
+- **Don't ask for it.** At intake, mention the defaults you're using in one line, e.g. *"Budget in EUR, flying from DUB, per your plugin settings — say if this trip is different."*
+- **The conversation wins, for this trip only.** If the user says otherwise for this trip, use their answer and record it in the plan. Never write a per-trip answer back to the settings.
+- **Settings describe the user, not the party.** Dietary and accessibility settings cover the user. Still ask about companions when relevant.
+
+If the user asks how to change a default: run `/config` (Claude Code 2.1.269 or later), or edit the plugin's entry under `pluginConfigs` in `~/.claude/settings.json`.
+
 ---
 
 ## Step 1 — Intake
@@ -75,12 +93,13 @@ Gather intake, then generate the baseline travel plan. Only ask for what can't b
 - **Trip type** — infer from destination and transport (e.g. "driving to the coast" → road trip, "flying to Tokyo" → international)
 - **Who's traveling** — solo, couple, group, family with kids (and ages if relevant)
 - **Pets** — coming along or staying home
-- **Budget + home currency** — the total trip budget, if the user has one in mind, and the **home currency** it's tracked in (infer from the user's home location or the currency they state the budget in; default to USD if unclear). Feeds the spending file's Trip budget, home currency, and Remaining figures. Bookings in other currencies are converted to the home currency there (native amounts kept). If they don't have a budget, leave it unset (the spending file omits those figures until one is established).
+- **Budget + home currency** — the total trip budget, if the user has one in mind, and the **home currency** it's tracked in. Use the home-currency setting (see **Traveler defaults**) when it's set. Otherwise infer it from the user's home location or the currency they state the budget in, and default to USD if unclear. Feeds the spending file's Trip budget, home currency, and Remaining figures. Bookings in other currencies are converted to the home currency there (native amounts kept). If they don't have a budget, leave it unset (the spending file omits those figures until one is established).
+- **Origin** (trips with flights) — the airport the trip departs from and returns to. Default it to the home-airport setting. Ask only when that's unset, or when the user's message or a booking shows a different airport. Pass it to feasibility (the outbound and return-day legs) and to readiness (getting to and from that airport).
 - **What's already booked** — use any context already loaded from connected tools; ask only for what isn't already known. Capture as free text (e.g. "flights booked, hotel sorted, nothing else yet")
 - **Interests + travel-style/pace** — what they enjoy (museums, outdoors, food, nightlife) and whether they prefer a packed schedule or a relaxed one. Infer if the user's message makes it clear; ask briefly if not. If the state file has a saved **`pace_adjustment`** from an earlier trip, start from it and mention it in one line (*"Last trip you cut 4 stops for time, so I'll plan at most 4 a day — say if this trip is different"*).
 - **Must-do anchors** — anything they definitely want to see or do (unbooked wishes). Record these in the plan so discovery can dedup against them and feasibility treats them as fixed points that are never proposed for cutting.
-- **Nationality + passport validity** (international trips only) — needed for visa/entry assessment in the feasibility check and the readiness step. Check passport expiry if offered; flag if it falls within 6 months of the return date.
-- **Dietary needs + accessibility needs** — ask only when relevant (group with mixed needs, a traveler who mentioned a restriction). These filter discovery candidates and relax feasibility's pacing thresholds.
+- **Nationality + passport validity** (international trips only) — needed for visa/entry assessment in the feasibility check and the readiness step. Skip the nationality question when the setting is set. Passport expiry is never a setting: check it if offered, and flag it if it falls within 6 months of the return date.
+- **Dietary needs + accessibility needs** — start from the user's settings when they're set. Otherwise, and for companions, ask only when relevant (group with mixed needs, a traveler who mentioned a restriction). These filter discovery candidates and relax feasibility's pacing thresholds.
 
 Generate the plan from what you gathered and confirm it with the user before proceeding.
 
@@ -116,7 +135,7 @@ Run automatically for any trip with inter-stop travel — road trips, and multi-
 
 **The adversarial enrichment loop:**
 
-1. Invoke the `feasibility-check` agent on the enriched plan. Give it the plan file, trip context (party, pace preference, any saved `pace_adjustment` from the state file, accessibility, must-do anchors, nationality, budget), and the spending file (its path and the Trip budget value). The agent checks pacing, route order and backtracks, weather, budget, safety, legality, seasonal route viability, time-validity on each day's actual weekday, and fixed windows (sunset, airport and rental service hours, fuel stops) across all days. It returns findings with confidence and sources.
+1. Invoke the `feasibility-check` agent on the enriched plan. Give it the plan file, trip context (party, pace preference, any saved `pace_adjustment` from the state file, accessibility, must-do anchors, nationality, origin airport, budget), and the spending file (its path and the Trip budget value). The agent checks pacing, route order and backtracks, weather, budget, safety, legality, seasonal route viability, time-validity on each day's actual weekday, and fixed windows (sunset, airport and rental service hours, fuel stops) across all days. It returns findings with confidence and sources.
 2. Present findings to the user grouped by day. For each conflict the agent flags, offer at least one concrete rebalancing option. When the fix is a swap of an activity or dining pick, you may re-invoke the `activity-discovery` agent for that slot — pass it the day scope and the **constraints to preserve** (clean flags that must remain satisfied) so the swap can't reintroduce a problem the loop just cleared.
 3. After the user chooses (apply swap / rebalance manually / accept as-is), update the plan via gate 1 if anything changed, then re-invoke feasibility if the change affected other days.
 4. **Cap at 2 targeted re-discovery rounds** per conflict, then present a native `AskUserQuestion` with: *Apply suggested swap / Find different options / Accept as-is and proceed*. "Accept as-is" is always offered from the first round — findings are advisory, never blocking.
@@ -128,7 +147,7 @@ See `references/feasibility-integration.md` for full guidance on flag types, thr
 
 ## Step 4 — Readiness
 
-After the adversarial loop converges on a realistic, enriched plan, invoke the read-only `trip-readiness` agent to derive trip preparedness. Give it the plan file, trip context (trip type, party incl. kids' ages and minors, pets, **nationality/passport details**, dietary needs, accessibility needs), and the **feasibility digest** from Step 3 (especially its weather, safety, legality, route, and budget findings). The agent is the **sole emitter of prep actions**: it converts feasibility's constraints into the tasks and packing items the user must act on, so nothing is surfaced twice.
+After the adversarial loop converges on a realistic, enriched plan, invoke the read-only `trip-readiness` agent to derive trip preparedness. Give it the plan file, trip context (trip type, party incl. kids' ages and minors, pets, **nationality/passport details**, origin airport, dietary needs, accessibility needs), and the **feasibility digest** from Step 3 (especially its weather, safety, legality, route, and budget findings). The agent is the **sole emitter of prep actions**: it converts feasibility's constraints into the tasks and packing items the user must act on, so nothing is surfaced twice.
 
 The agent returns a categorized prep digest (documents/visa, health, insurance, packing/gear, money, connectivity, vehicle, pet, minors), each item with a lead time, a suggested reminder date, and a mapping to a `task-checklist.md` category. Route the digest:
 - **Step 6 (Tasks)** — prep tasks grouped by checklist category, with due dates where applicable

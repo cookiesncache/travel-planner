@@ -1,8 +1,35 @@
 {
   "name": "travel-planner",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Guides Claude through planning any trip end-to-end — road trips, flights, international travel, city breaks — using a 7-step workflow: activity & dining discovery, adversarial feasibility (pacing, weather, budget, safety, legality, seasonal routes), trip readiness (visa, packing, vaccinations, insurance), schedule, tasks, and reminders — all built around a connector-agnostic travel plan that syncs with your calendar, itinerary, and task apps.",
   "author": {
     "name": "cookiesncache"
+  },
+  "userConfig": {
+    "home_currency": {
+      "type": "string",
+      "title": "Home currency",
+      "description": "3-letter currency code your trip budgets and spending totals are tracked in (e.g. USD, EUR, GBP). Leave blank to be asked per trip."
+    },
+    "home_airport": {
+      "type": "string",
+      "title": "Home airport",
+      "description": "IATA code of the airport you usually fly from (e.g. SFO), used as the default trip origin. Leave blank to be asked per trip."
+    },
+    "nationality": {
+      "type": "string",
+      "title": "Nationality",
+      "description": "Country that issued your passport, for visa and entry checks on international trips; list both for dual citizens (e.g. US, IE). Stored as plain text in your Claude Code settings. Leave blank to be asked per trip."
+    },
+    "dietary_needs": {
+      "type": "string",
+      "title": "Dietary needs",
+      "description": "Your own standing dietary needs (e.g. vegetarian, nut allergy); companions are still asked per trip. Stored as plain text in your Claude Code settings. Leave blank to be asked per trip."
+    },
+    "accessibility_needs": {
+      "type": "string",
+      "title": "Accessibility needs",
+      "description": "Your own standing accessibility needs (e.g. no long stairs, wheelchair user); companions are still asked per trip. Stored as plain text in your Claude Code settings. Leave blank to be asked per trip."
+    }
   }
 }
