@@ -32,6 +32,16 @@ Adapts based on who's traveling, whether you have kids, and what's happening wit
 
 🗂️ Once the itinerary is settled, it derives your **trip preparedness checklist** — visa applications, vaccinations, insurance, gear for the activities you chose, packing for the weather — with lead times and reminder dates, routed into your task app and calendar.
 
+☀️ Once you're on the road, ask *"what's the plan today?"* or run `/travel-planner:today` for a **daily briefing** that fits on one phone screen:
+- the day's fixed times, with confirmation numbers;
+- the latest time you can leave and still make tonight's reservation;
+- the forecast and sunset;
+- whether today's stops are open on this weekday, and whether a road closure is still in place;
+- money due at the property;
+- what to do tonight for tomorrow.
+
+Tell it you're running late, or that a stop is closed, and it re-plans the rest of the day. It offers the smallest change that still fits and lets you pick, and it never cancels a booking for you. If your setup can run scheduled tasks, it can deliver the briefing each morning of the trip.
+
 📄 Your itinerary is published as a **Claude artifact** by default — a live private page on claude.ai you can read in a browser and send to someone at home, refreshed as the plan changes. The markdown plan file underneath stays the source of truth, so the page can never drift into a second, conflicting copy. Worth knowing: publishing uploads your day-by-day plan and booking confirmation numbers to Anthropic's servers, so the plugin asks before the first publish of each trip, and the page stays private to you until *you* choose to share it. It needs a signed-in Pro/Max/Team/Enterprise session; without one, everything still works and the plan stays local. Already have a trip planned? You'll be offered a page once — say no and nothing changes.
 
 💰 Your trip's money lives in a **standalone spending spreadsheet** with live formulas — budget, trip total, what's left, what's still due at the property, and deposit balances still to be charged, all recalculating the moment you change an amount. It handles **multiple currencies**, converting each booking into your home currency while keeping the original foreign amounts. It opens and recalculates in LibreOffice, Apple Numbers, Google Sheets, or Excel (no proprietary software needed): you edit the amounts and the budget, the totals take care of themselves. Each booking is logged at its full total even when you've only paid a deposit, and it's only marked paid when a receipt or card charge shows it — a "Prepaid" rate label doesn't count. The plan itself keeps just a one-line summary and a pointer to the file, so the numbers live in exactly one place and never drift between copies.
@@ -128,3 +138,4 @@ Or use a slash command for a direct entry point:
 - `/travel-planner:readiness` — what do I still need to prepare and pack?
 - `/travel-planner:scan` — scan email for new confirmations and cancellations
 - `/travel-planner:status` — a quick read-only snapshot of where things stand
+- `/travel-planner:today` — during the trip: today's briefing, and a re-plan when the day slips (`tomorrow` for the night-before preview)

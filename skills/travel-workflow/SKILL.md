@@ -9,7 +9,8 @@ description: >
   holiday", "planning a weekend away", "we're taking a getaway to X",
   or asks to review or add tasks to an existing trip plan, update a travel
   plan, check what's still missing for a trip, or says "what's left for
-  my trip" or "I'm back, let's wrap up my trip".
+  my trip" or "I'm back, let's wrap up my trip" — or, during a trip, asks
+  "what's the plan today?" or says they're running behind.
 ---
 
 # Travel Workflow
@@ -69,7 +70,7 @@ Reconcile the travel plan:
 3. **Confirm the baseline.** Present the plan to the user and get explicit confirmation before proceeding — do not begin writing until the user approves. If the trip's state-file entry has no `itinerary_artifact` line, it predates the artifact default. First check for a page that already exists (a legacy `artifact_url` key, or an artifact link in the plan's header — see `references/sync-protocol.md`) and record it if found. Otherwise offer the migration once here, and record the answer (rendered or `declined`) so it isn't re-asked. Declining changes nothing about how the trip works.
 4. **Route by trip dates:**
    - Trip is in the future → run the full workflow (Steps 2–7)
-   - Trip is in progress → Steps 2, then 5–7 (scoped to The Trip tasks); skip the feasibility loop (Step 3) and readiness (Step 4) — pacing and prep are moot once travel is underway
+   - Trip is in progress → lead with **today's briefing** (`references/daily-briefing.md`: the day's fixed times, weather, money due in person, tonight's to-dos, and re-planning when the day slips), then Steps 2, then 5–7 (scoped to The Trip tasks); skip the feasibility loop (Step 3) and readiness (Step 4) — pacing and prep are moot once travel is underway
    - Trip has fully passed → Steps 6 and 7, scoped to the Follow-up checklist (deadline-bound follow-ups — insurance-claim windows, equipment returns, a deposit-paid booking's balance charge — still get reminders), then the **wrap-up** below; when Follow-up wraps up, set that trip's `status: done` in the state file
 
 **Follow-up wrap-up: learn from the cuts.** Read the plan's `## Cut log` (see `references/itinerary-integration.md`) and summarize it by reason code — e.g. *"6 stops cut: 4 for `time`, 2 for `backtrack`, plus 1 dinner downgraded"*. If a pattern is clear, propose **one** pace adjustment for future trips, stated as a rule feasibility can apply:
@@ -77,6 +78,8 @@ Reconcile the travel plan:
 - 3 or more `time` cuts → lower the planned-stops-per-day ceiling (e.g. *"max 4 planned stops per day"*), or add a buffer per day.
 - 2 or more `backtrack` cuts → *"flag any backtrack over 20 min before the day starts"*.
 - Mostly `interest` cuts → fewer discovery picks per day, weighted harder to stated interests.
+
+Report `weather` cuts, but leave them out of the pattern: rain says nothing about pace.
 
 Present it under **gate 1**. On approval, save it as `pace_adjustment` at the top level of `.claude/travel-planner.local.md` (it belongs to the traveler, not one trip — see `references/sync-protocol.md`), replacing any earlier one, and say it will shape the next trip's pacing. A declined proposal saves nothing. With fewer than 3 cuts, just report them; don't propose a change.
 
@@ -121,7 +124,7 @@ If an itinerary app is connected, offer to export the plan there in addition to 
 
 **Enrich the plan with the `activity-discovery` agent.** After the baseline exists, invoke the read-only `activity-discovery` agent: give it the plan file, the traveler's preference signals (interests, pace, party, dietary, accessibility, must-do anchors, budget), destinations, dates, and the Sync State ledger. It skips full-meal dining picks for slots a lodging already includes, tags every candidate's legal access and suppresses places with no legal route or that are closed, and checks hours for the weekday of the visit (see `references/discovery-integration.md`). It returns a categorized set of candidates (Events / Activities / Dining) each tagged with cost, duration, indoor/outdoor, weather sensitivity, opening hours, venue type, and more. Present them to the user via one or more native `AskUserQuestion` (`multiSelect: true`) per `references/discovery-integration.md` — one prompt per category, sub-chunked by day when the list is large. Add the selected items to the plan via **gate 1** (one confirmation per batch). Fixed-date events become anchors; dining picks feed the feasibility meal-time math. Re-runnable on request ("find me more to do in X"). **For a trip already in progress, scope discovery to the remaining days** (or run it only when the user explicitly asks); **skip it for a passed trip** — broad pre-trip enrichment is moot once travel is underway, though the on-request re-run stays available. See `references/discovery-integration.md` for full guidance.
 
-**Mid-trip changes.** When the traveler drops a planned stop or downgrades a booking during the trip, record it in the plan's `## Cut log` with one reason code — `time` · `backtrack` · `interest` · `closed` · `budget` — and strike it through in its day (user-directed, so no extra confirmation). When a day's stops change, re-run the route-order check for that day and note any `+X min round trip` backtrack before the traveler sets off (`references/feasibility-integration.md` → `## Route order and backtracks`).
+**Mid-trip changes.** When the traveler drops a planned stop or downgrades a booking during the trip, record it in the plan's `## Cut log` with one reason code — `time` · `backtrack` · `interest` · `closed` · `budget` · `weather` — and strike it through in its day (user-directed, so no extra confirmation). When a day's stops change, re-run the route-order check for that day and note any `+X min round trip` backtrack before the traveler sets off (`references/feasibility-integration.md` → `## Route order and backtracks`). When the traveler says the day has slipped, re-plan the rest of it per `references/daily-briefing.md` → `## Re-planning when the day slips`.
 
 See `references/itinerary-integration.md` for guidance, including the artifact's contents, re-render rules, what to do when the user edits it, the migration offer, and the fallback if the prior markdown file cannot be located — and `references/spending-integration.md` for the spending file's schema, generation, and recalc-validation.
 
@@ -184,6 +187,8 @@ See `references/task-integration.md` for guidance.
 With the full task list settled, offer to set reminders for outstanding time-sensitive tasks. For trips in the future or in progress, scope to tasks still ahead (e.g. upcoming check-ins, outstanding bookings) — not pre-departure prep that has already passed. For trips that have fully passed, scope to deadline-bound Follow-up tasks (e.g. insurance-claim windows, equipment-return dates). If more than one reminder capability is connected, ask the user which to use — don't choose for them; if only one is available, use it; if none, note it in the plan. See `references/reminder-integration.md`. Confirm the reminders before setting them — present them in **one native `AskUserQuestion`** and set only what the user selects, making explicit what will be created and in which app (gate 2 — see `references/sync-protocol.md`); record reminders set in a connected app in Sync State, and for any the user deselects at the prompt record an `export-declined` row (per `references/sync-protocol.md`) so they aren't re-offered every session; note in-session scheduled-task reminders in the plan body instead (see `references/reminder-integration.md`).
 
 **Included-meal heads-up.** For each lodging whose Includes value lists a meal or a meal-replacing reception, include in the same prompt a reminder for the **day before check-in**, naming the meal and its window and saying **exactly what to ask the front desk**, from `lodging-intel`'s `frontDeskQuestion` (e.g. *"Tomorrow: Brewery Gulch Inn likely includes a light dinner ~5:30–6:30 PM and breakfast — no need to book dinner out. At check-in, ask: 'Is the evening light dinner included in our rate, and what time is it served? And breakfast?' A menu with prices doesn't mean you'll be charged — ask before assuming."*). When the traveler reports the answer, update Includes (drop the `[likely included — confirm at check-in]` marker, or correct the value) as a user-directed change. And whenever a session runs during a trip, surface any included meal for today or tomorrow in its summary.
+
+**Morning briefing.** For a dated trip with no `daily_briefing` value in the state file, when a scheduled-task capability is available, add one more option to the same prompt: run the daily briefing each morning of the trip, at a time in the destination's zone. See `references/daily-briefing.md` → `## Morning briefing on a schedule`, and record the answer either way.
 
 If no dates are set yet, skip and offer to revisit once the plan has dates.
 

@@ -87,6 +87,7 @@ trips:
     spending_file: tokyo-spending.xlsx
     itinerary_artifact: https://claude.ai/code/artifact/…   # URL | declined | unavailable | absent = not yet offered
     status: planning      # planning | in-trip | done
+    daily_briefing: "07:00 JST, Sep 12–20"   # schedule | declined | absent = not yet offered
     connectors:
       calendar: Google Calendar
       tasks: Todoist
@@ -111,6 +112,8 @@ updated: 2026-06-13
   - a claude.ai artifact link in the plan file's header.
 
   If you find one, it is the trip's page. Record it as `itinerary_artifact` (renaming `artifact_url`) on the next state-file write, and refresh that page; never publish a second one. The field points at a derived view; it is never a fallback source of truth, and `plan_file` stays authoritative regardless of its value.
+- **`status` moves `planning` → `in-trip` → `done`.** The first daily brief inside the trip's dates sets `in-trip` (a scheduled run doesn't write it); the Follow-up wrap-up sets `done`.
+- **`daily_briefing`** records the morning-briefing offer: the schedule that was created (time, zone, dates) or `declined`. Absent means not yet offered. Never re-offer after `declined`. A schedule isn't a connector, so it gets no Sync State row (see `daily-briefing.md`).
 - **`pace_adjustment` is the one cross-trip field.** It belongs to the traveler, not a trip, so it sits at the top level. Only a Follow-up wrap-up writes it, and only after the user approves the proposal under gate 1; a new approval replaces the old value. The next trip's intake reads it as the default pace and Step 3 passes it to `feasibility-check`. Absent means no adjustment.
 - Users should gitignore `*.local.md` (README note).
 

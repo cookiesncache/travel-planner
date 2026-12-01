@@ -1,5 +1,62 @@
 # Roadmap
 
+## In-trip daily briefing (`/today`) — ✅ implemented (2026-11-30, v1.8.0)
+
+Backlog item 1. A trip in progress used to get only scoped enrichment and tasks. Now it leads with a one-screen daily brief, and the brief can re-plan the rest of the day.
+
+**What the brief covers.** In order:
+- the day's fixed times, with confirmation numbers;
+- the day's stops, with the latest leave time that still makes the day's deadline;
+- included meals;
+- the weather and sunset;
+- a "check before you go" pass: hours for this weekday, and any closure the plan warns about;
+- money due in person (from the spending file);
+- tasks due;
+- tonight and tomorrow.
+
+**Decisions.**
+- **No new agent and no new connector.** The brief only puts together what the plan, the spending file and the existing feasibility rules already hold. The main thread runs a few capped searches: weather, sunset, and up to 3 hours or closure checks.
+- **Read-only by default.** The brief writes nothing except the state-file status: the first brief inside the trip's dates moves `planning` to `in-trip`.
+- **Re-planning is user-picked.** The model rebuilds the rest of the day from now and offers two or three of the smallest fixes in one `AskUserQuestion`. The traveler's pick authorizes the change.
+  - Each dropped stop goes into the Cut log, and the day's route order is checked again.
+  - Must-do anchors and booked items are never proposed for cutting.
+  - The plugin never cancels or rebooks; it says whom to call.
+- **New cut reason `weather`.** Rain-driven cuts used to read as `interest`, which would have pushed the wrap-up toward fewer discovery picks. The wrap-up reports `weather` cuts but leaves them out of the pace pattern.
+- **Local time decides "today".** "Today" is taken from where the plan puts the traveler, not from the laptop's clock. `tomorrow`, or a date, gives the night-before preview.
+- **Morning schedule.** Where a scheduled-task capability exists, it's offered once per trip, either in Step 7's reminder prompt or at the trip's first brief.
+  - The time is set in the destination's time zone.
+  - The answer is recorded as `daily_briefing` in the state file.
+  - A scheduled run asks nothing, re-plans nothing and writes nothing.
+
+**Files.** New: `commands/today.md` and `references/daily-briefing.md`. Changed: `SKILL.md` (description triggers, in-progress route, mid-trip changes, wrap-up, Step 7), `itinerary-integration.md`, `feasibility-integration.md`, `sync-protocol.md`, `reminder-integration.md`, `commands/checkin.md`, `README.md` and `plugin.json`.
+
+**Replay (2026-11-30, headless and read-only).** The replay briefed Sat Sep 26 of the real California plan at 7 AM. It ran 32 turns with 9 searches and cost about $3.
+- **The brief caught the night's real problems before they happened.** It found that Brewery Gulch Inn includes a 5:30–6:30 dinner buffet that clashes with the 7 PM Cafe Beaujolais table and with the unbooked massage, and gave the front-desk question to ask.
+- **Other catches:**
+  - 7:05 sunset against the 7:00 table;
+  - Navarro's 5 PM Saturday close as the real limit on a late start;
+  - the $25 short-notice fee window had already passed;
+  - two overdue tasks, one of them tomorrow's Hwy 1 go/no-go;
+  - the coast fuel gap;
+  - $162.69 due at Arcata check-out.
+- **Re-plan.** The prompt was *"left Arcata at 1:15 PM"*. The replay gave 5 options. Its recommended option dropped Navarro and the massage as `time` cuts and downgraded Beaujolais to dessert as an `interest` cut, which is what actually happened. It printed the Cut log rows and said the plugin wouldn't rebook anything.
+- **15 spec gaps it reported, now fixed:**
+  - **Blank Includes:** the brief now looks up tonight's lodging only, read-only, and reports it as `[not in plan — confirm at check-in]`.
+  - **One search budget** of about 8, in priority order, with drive-time searches for the leave-by estimate.
+  - **Lodging check-out** is now a fixed point.
+  - **Fee windows** are checked against the briefing time.
+  - **"Not in plan"** is said instead of guessing a missing field.
+  - **Spending file:** a lookup path, and a fallback when the file can't be opened.
+  - **Task triage:** today's tasks first, then tomorrow's, which also go into "do tonight".
+  - **Who writes a booking made mid-brief:** the normal capture path.
+  - **Dates beat `status`,** and a `done` status is never rewritten.
+  - **Day numbering** counts over the trip's dates.
+  - **The schedule offer** is skipped with fewer than 3 days left.
+  - **`sunset-conflict`** is offered as a re-plan option.
+  - **The command** now defers to the reference instead of restating it.
+- **Test-harness note.** A prompt piped through stdin didn't expand `/travel-planner:today`, and the installed 1.3.1 copy shadowed the skill. The model found and followed the repo files anyway. The plugin's own Stop hook also adds a turn after the brief, so `-p` captures only that last turn. Capture the run with `--output-format stream-json`.
+
+---
 ## Existing itinerary pages recognized — ✅ fixed (2026-11-30, v1.7.1)
 
 **The bug.** The California and Hawaii trips both have published pages, but the plugin didn't know about either:
@@ -476,7 +533,7 @@ Ideas worth considering next. Curated to fit the existing architecture — nothi
 
 ### Top picks — build on existing pieces, no new connector
 
-1. **In-trip daily briefing (`/today`)** — *highest-value gap.* The workflow detects an in-progress trip but does little with it. A daily briefing assembles today's plan, the local forecast (WebSearch), today's reservations + hard deadlines, what's "due in person" (from the spending file), and anything time-sensitive — plus light re-planning when something slips. All inputs already exist (plan, spending file, feasibility logic, WebSearch, scheduled-task capability for a morning push). Turns the thin "trip in progress" branch into a real mode; pairs with a `/today` command.
+1. ✅ *Implemented in v1.8.0, see the top of this file.* **In-trip daily briefing (`/today`)** — *highest-value gap.* The workflow detects an in-progress trip but does little with it. A daily briefing assembles today's plan, the local forecast (WebSearch), today's reservations + hard deadlines, what's "due in person" (from the spending file), and anything time-sensitive — plus light re-planning when something slips. All inputs already exist (plan, spending file, feasibility logic, WebSearch, scheduled-task capability for a morning push). Turns the thin "trip in progress" branch into a real mode; pairs with a `/today` command.
 2. **Shareable / printable itinerary export (+ offline pack)** — *partially addressed in v1.4.0: the itinerary now renders as a Claude artifact by default, so there is something to look at and share. The printable/PDF file and the offline pack remain open.* Solo travelers are told to "share the itinerary with a contact at home." Generate a read-only itinerary (clean PDF/doc) using the same "generated, labeled, never-hand-edited" principle as the spending CSV. Extend to an **offline pack**: itinerary + key confirmations + emergency/embassy info bundled for offline use (connectivity is already a readiness category).
 3. **Post-trip wrap-up / expense reconciliation** — the Follow-up step is thin. Reconcile the spending file's actuals vs. budget, surface insurance-claim windows (partially there), prompt for receipts, and produce a short trip summary. Closes the trip lifecycle; builds on the spending file + Follow-up checklist.
 

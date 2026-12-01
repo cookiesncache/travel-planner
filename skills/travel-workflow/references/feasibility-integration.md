@@ -9,7 +9,7 @@ As **Step 3**, immediately after the day-by-day plan exists (Step 2) and **befor
 - **Any trip with inter-stop travel** — a road trip, or a multi-destination trip by car, flight, train, or ferry — run automatically.
 - **Single-base city break** (no inter-stop travel) — offer it; run a lighter pacing pass (intra-day load and local transfer/airport times), but **still run the non-pacing dimensions** (weather, budget, safety, legality) — they apply regardless of how many bases the trip has.
 - **Returning user, already booked** (trip still upcoming) — still run, but frame findings as *manage-only* (reset expectations, minor trims) and note that pre-booking was the time to fix.
-- **Trip in progress or already passed** — skip; pacing is moot once travel is underway. **Exceptions** for the remaining days of an in-progress trip: the `included-meal-overlap` check (see `### Included lodging meals`), and the route-order / `backtrack` check on any day whose stops change (see `## Route order and backtracks`) — both were real misses made mid-trip.
+- **Trip in progress or already passed** — skip; pacing is moot once travel is underway. **Exceptions** for the remaining days of an in-progress trip: the `included-meal-overlap` check (see `### Included lodging meals`), and the route-order / `backtrack` check on any day whose stops change (see `## Route order and backtracks`) — both were real misses made mid-trip. The daily briefing also applies this file's rules to **today only** (hard deadlines, meal blocks, sunset, weekday hours) when it builds the day and re-plans it (see `daily-briefing.md`).
 
 ## What a "leg" is
 

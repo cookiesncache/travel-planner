@@ -34,7 +34,7 @@ When the traveler drops a planned stop or downgrades a booking **during the trip
 | 2026-09-26 | Cafe Beaujolais dinner → dessert only | interest | inn served dinner |
 ```
 
-Reason codes — exactly one per cut: **`time`** (ran out of day) · **`backtrack`** (doubled back) · **`interest`** (no longer wanted) · **`closed`** (shut, gone, or out of season on the day) · **`budget`** (cost). Infer the code from what the traveler said; ask in a few words only if nothing they said points to one. A downgrade (dinner → drinks) is logged as a cut with its reason. The Follow-up wrap-up reads this table to propose a pace adjustment for the next trip (see `SKILL.md`, Step 1, trip passed).
+Reason codes — exactly one per cut: **`time`** (ran out of day) · **`backtrack`** (doubled back) · **`interest`** (no longer wanted) · **`closed`** (shut, gone, or out of season on the day) · **`budget`** (cost) · **`weather`** (rain, cold, fog, or heat made it not worth it — kept apart from `interest` so a wet day doesn't read as a dull pick). Infer the code from what the traveler said; ask in a few words only if nothing they said points to one. A downgrade (dinner → drinks) is logged as a cut with its reason. The Follow-up wrap-up reads this table to propose a pace adjustment for the next trip (see `SKILL.md`, Step 1, trip passed).
 
 ## Bookings
 
