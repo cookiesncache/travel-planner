@@ -83,9 +83,12 @@ Use this as a reference when auditing trip tasks. Map existing tasks against the
 ## Follow-up
 
 - Return any rented vehicles or equipment; confirm no extra charges
-- Review final spend vs. budget
+- Reconcile what the trip actually cost against its bookings and budget (`trip-wrapup.md`): charges that differ from the booked total, possible duplicate charges, spend on the road
 - Verify every outstanding balance charge posted correctly, and settle any payment still marked `unknown`
+- Check that every refund still owed has posted (cancellations, partial refunds promised at a counter); query or dispute an unexplained charge well inside the card's dispute window
 - Review the trip's cut log and confirm or decline a pace adjustment for next time
-- File travel insurance claims if needed
+- File travel insurance or card trip-protection claims if needed, with the receipts they require, before the policy's deadline
+- Collect receipts for anything reimbursable (work, or costs someone owes you)
+- Delete the trip's morning-briefing schedule if it doesn't end on its own
 - Save and organize photos
 - Note what worked and what to do differently next time

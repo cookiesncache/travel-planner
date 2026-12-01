@@ -1,5 +1,75 @@
 # Roadmap
 
+## Post-trip wrap-up — ✅ implemented (2026-11-30, v1.9.0)
+
+Backlog item 3. A finished trip used to get only the Follow-up checklist and the cut-log review. `/travel-planner:wrapup` (and the passed-trip route) now closes it out in five parts, each confirmed on its own:
+1. **What it actually cost.** A new read-only `spend-reconciler` agent reads transactions from a connected finance app, or a statement export the traveler gives it. It then:
+   - matches each booking to its real charges: deposits, balances, refunds;
+   - flags bookings charged a different amount, possible duplicates, and refunds that never posted;
+   - sorts the rest of the trip's spending into buckets.
+2. **Follow-ups with deadlines.** Refunds to chase, charges to query, insurance claims, receipts for anything reimbursable.
+3. **The cut-log pace adjustment.** This moved here from SKILL.md.
+4. **A `## Trip summary`** at the top of the plan.
+5. **`status: done`.**
+
+**Decisions.**
+- **Actuals live in the same spending file,** on a new **Actuals** sheet: one row per transaction, in the home currency as charged.
+  - Its formula summary gives buckets, actual against booked, and actual against budget.
+  - The Spending sheet gains *Charged* and *Charged vs total* columns.
+  - The booked Total is never edited to match a charge; the gap is the finding.
+  - Rows merge by key, so re-running after a refund posts duplicates nothing. Hand-typed rows survive, and a bookings-only regeneration carries the sheet over.
+- **The finance app is read-only, and it's not the deferred budget connector.** The local file stays the source of truth. The agent never edits, recategorizes or splits a transaction.
+  - **Privacy:** it never returns a non-trip transaction, only a count of what it excluded.
+- **Cost splitting is still out of scope.** The wrap-up records what the traveler says is owed and by whom, but doesn't compute shares.
+- **Deadlines are never invented.** An insurance deadline comes from the policy (found in email) or from the traveler. The ~60-day card-dispute window is stated as "check your issuer".
+
+**Spending script hardening.** Found by running the replay on the real California file, which was a hand-made tracker with a title block above its table:
+- **Header row found anywhere.** It's now located within the first 25 rows, headers match loosely (`Amount ($)`, `Status`), and the budget is read from a `Budget` label.
+- **Legacy files backed up.** An older layout is backed up as `<name>.before-migration-<date>.xlsx` before migrating.
+- **Unrecognized files refused.** A file with no recognizable table raises `UnrecognizedLayout` instead of being silently overwritten. The old code would have dropped every value in that file.
+- **Remaining** stays blank, not −total, when no budget is set.
+- **Commands embed their reference.** `/today` and `/wrapup` now pull their reference in with `@${CLAUDE_PLUGIN_ROOT}/…`, so the model never has to search for it.
+
+**Files.** New: `agents/spend-reconciler.md`, `references/trip-wrapup.md` and `commands/wrapup.md`. Changed:
+- `generate_spending_xlsx.py`
+- `spending-integration.md` (`## Actuals`, migration)
+- `capabilities.md` (Personal finance)
+- `task-checklist.md` (Follow-up)
+- `SKILL.md` (passed-trip route)
+- `sync-protocol.md`
+- `itinerary-integration.md`, `feasibility-integration.md`, `daily-briefing.md`
+- `commands/checkin.md`, `commands/today.md`
+- `README.md` and `plugin.json`
+
+**Tested.** Script, 2026-11-30, with a stand-in formula evaluator because LibreOffice isn't installed:
+- The demo's Actuals total, buckets, beyond-bookings, under-budget and Charged vs total figures all evaluate to the expected values.
+- Regenerating, merging (update, add, remove, hand-typed row) and the no-actuals case all behave as designed.
+
+**Replays (2026-11-30 to 12-01).** Headless, against a sandbox copy of the real California trip, reading the traveler's Monarch read-only. Every Monarch write tool was blocked. Four runs; the third was cut off by a usage limit. Benchmark: the traveler's own hand reconciliation of 67 transactions, **$5,007.00**.
+- **Run 1 never reached Monarch** (the test blocked the tool name by mistake). It did surface the hand-made spending-file layout the old script would have emptied, which led to the hardening above.
+- **Run 2: the main thread read Monarch itself instead of using the agent.** It swept only the trip month and missed every June prepayment. It surfaced non-trip rows such as a Venmo payment to a person and a subscription, and reported $4,590. Fixes:
+  - the agent is now mandatory, with privacy and coverage given as the reasons;
+  - each booking is searched by vendor over 12 months;
+  - personal transfers and recurring charges are excluded rather than sent to review;
+  - extras without a base charge are logged as road spend;
+  - the sheet gains a **Trip cost** that counts unseen bookings at their booked total.
+- **Run 4 worked through the agent:** 49 Monarch reads, $4.26. It found the June prepayments. It caught Curry Village logged at its $232.56 deposit when the total was $465.12 (two installments, not a duplicate), the AC Hotel $416.54-vs-$209 gap, and Budget's $272.53 drop-off charge with an $84.50 refund. It wrote 63 Actuals rows.
+- **Run 4 found two real bugs:**
+  - **Monarch reports spending as negative,** and those amounts went in unflipped: the sheet summed to −$5,172.61 and showed the trip $9,325 *under* budget. Fix: the sign convention (money out positive) is now stated in the agent, the wrap-up and the schema, and the script refuses a negative trip total.
+  - **Companion transfers were left out.** Fix: money that actually moved with a companion now nets against the booking it covers, recorded but never computed as a split.
+- **After the fixes,** run 4's rows with corrected signs plus the two companion transfers give a Trip cost of **$4,958.88**, 1% under the $5,007.00 benchmark.
+  - Car ($813.76), fuel ($454.76), flights ($189.40) and the card credit (−$221.74) match to the cent, and lodging is within $5.46. AC Hotel nets to $208.27 against $209.
+  - The remaining ~$48 is classification: a $130.63 UPS charge the traveler counted and the agent excluded, and tasting fees under Activities instead of Food.
+- **Also fixed from the replays:**
+  - a plan with no `## Trip summary` gets all five parts;
+  - a missing `## Cut log` means no cuts, with nothing reconstructed from prose;
+  - a dispute window that has likely closed is framed as asking the vendor;
+  - Charge verified lists each installment;
+  - the reimbursement question is asked before the agent runs.
+- **Considered and kept:** migration still maps a hand-typed `Prepaid` to `paid in full` (the v1.6.0 decision to keep the traveler's own record). The wrap-up's evidence pass then re-derives each status from the charges.
+- **Not re-run after the last fixes.** The run-4 data was re-checked offline instead.
+
+---
 ## In-trip daily briefing (`/today`) — ✅ implemented (2026-11-30, v1.8.0)
 
 Backlog item 1. A trip in progress used to get only scoped enrichment and tasks. Now it leads with a one-screen daily brief, and the brief can re-plan the rest of the day.
@@ -488,6 +558,8 @@ Each is thin: a `description` + `argument-hint`, `$ARGUMENTS` pass-through, and 
 > - Monarch Money, a budgets and transactions app, was considered as a proof-of-payment source and dropped, because it has no splitting.
 >
 > Revisit when Splitwise or Tricount ships an official connector.
+>
+> **2026-11-30 (v1.9.0):** the post-trip wrap-up now reads transactions, read-only, from any connected finance app, Monarch included. It uses them as proof of payment and to measure actual spend. That's separate from this item: the finance app doesn't become the source of truth, and nothing is split. Cost splitting stays deferred on the same terms.
 
 Add a budgeting/cost split app as an optional connector. Especially valuable for groups. The travel plan is the natural home for budget tracking — the connector syncs spend data in and out.
 
@@ -535,7 +607,7 @@ Ideas worth considering next. Curated to fit the existing architecture — nothi
 
 1. ✅ *Implemented in v1.8.0, see the top of this file.* **In-trip daily briefing (`/today`)** — *highest-value gap.* The workflow detects an in-progress trip but does little with it. A daily briefing assembles today's plan, the local forecast (WebSearch), today's reservations + hard deadlines, what's "due in person" (from the spending file), and anything time-sensitive — plus light re-planning when something slips. All inputs already exist (plan, spending file, feasibility logic, WebSearch, scheduled-task capability for a morning push). Turns the thin "trip in progress" branch into a real mode; pairs with a `/today` command.
 2. **Shareable / printable itinerary export (+ offline pack)** — *partially addressed in v1.4.0: the itinerary now renders as a Claude artifact by default, so there is something to look at and share. The printable/PDF file and the offline pack remain open.* Solo travelers are told to "share the itinerary with a contact at home." Generate a read-only itinerary (clean PDF/doc) using the same "generated, labeled, never-hand-edited" principle as the spending CSV. Extend to an **offline pack**: itinerary + key confirmations + emergency/embassy info bundled for offline use (connectivity is already a readiness category).
-3. **Post-trip wrap-up / expense reconciliation** — the Follow-up step is thin. Reconcile the spending file's actuals vs. budget, surface insurance-claim windows (partially there), prompt for receipts, and produce a short trip summary. Closes the trip lifecycle; builds on the spending file + Follow-up checklist.
+3. ✅ *Implemented in v1.9.0, see the top of this file.* **Post-trip wrap-up / expense reconciliation** — the Follow-up step is thin. Reconcile the spending file's actuals vs. budget, surface insurance-claim windows (partially there), prompt for receipts, and produce a short trip summary. Closes the trip lifecycle; builds on the spending file + Follow-up checklist.
 
 ### Worth considering — medium value, cheap
 

@@ -68,9 +68,15 @@ Two real misses drive these rules. A two-installment stay was logged at its **de
 
 - **Total is the booking total.** Always the full price of the booking, taxes and fees included. A deposit goes in Deposit, never in Total. If a confirmation states only the deposit and the balance, Total = deposit + balance; if it states only the total and the balance, the script derives the deposit (`balance_due`).
 - **Payment status needs evidence.** `paid in full` or `deposit paid` only when a receipt, charge notification, or statement shows the charge — then record it in Charge verified. `pay at property` when the confirmation says payment is taken at the property and nothing has been charged. Otherwise `unknown`. A rate label ("Prepaid rate", "Pay now") or a promise that a deposit "will be charged" is **not** evidence. Never write `paid in full` from one.
-- **Charge verified is only ever a confirmed charge** — its date and amount, from a receipt or statement the user supplied or `booking-intel` found. Leave it blank otherwise; an expected charge belongs in Balance due by.
+- **Charge verified is only ever a confirmed charge** — its date and amount, from a receipt or statement the user supplied or `booking-intel` found. Leave it blank otherwise; an expected charge belongs in Balance due by. A booking charged in installments lists each one: `2026-06-04 232.56 + 2026-09-21 232.56`.
 - **A `deposit paid` booking gets a follow-up task** to verify that the balance charge posts, due on its Balance due by date (see `task-checklist.md`).
-- **Files from before v1.6.0** (columns `Amount` / `FX→home` in F / G, statuses `prepaid` / `due-on-arrival`) migrate on their next regeneration: the script reads existing inputs by **header name**, keeps every hand edit, maps `prepaid` → `paid in full` and `due-on-arrival` → `pay at property`, and rewrites the file in the current layout. Tell the user once that the layout changed, and suggest an email reconcile so payment statuses get re-derived from receipts.
+- **Files from before v1.6.0, and hand-made trackers,** migrate on their next regeneration. That covers columns `Amount` and `FX→home` in F and G, statuses like `prepaid` and `due on arrival`, and a title or summary block above the table.
+  - **How it reads them.** The script finds the bookings table: the first row, within 25, with an `ID` column next to an amount or status column. It matches headers loosely (`Amount ($)` reads as `Amount`, `Status` as `Payment status`), and takes the budget from a `Budget` or `Trip budget` label with a number beside it.
+  - **What it keeps.** Every hand edit carries over, `prepaid` and `paid` map to `paid in full`, and `due on arrival` maps to `pay at property`.
+  - **Backup.** Before rewriting into the current layout, it saves the original as `<name>.before-migration-<date>.xlsx`, because columns the schema doesn't have (Notes, Category) don't carry over.
+  - **Refusal.** A file with no recognizable bookings table raises `UnrecognizedLayout` and is **not** overwritten. Copy its values into the bookings JSON by hand, or move it aside.
+
+  Tell the user once that the layout changed and where the backup is. Suggest an email reconcile so payment statuses get re-derived from receipts.
 
 ## Currencies (mixed-currency support)
 
@@ -120,6 +126,43 @@ On request, emit a read-only `<dest>-spending.csv` of the data rows plus the rec
 - **Updated** on every confirmed booking, amount change, or cancellation — in Step 2, in the email reconcile (`email-integration.md`), and in the Step 1 cancel/orphan reconcile (`sync-protocol.md`). Capturing a confirmed booking writes the plan body, its `## Bookings` row, its spending-file row, and its `## Sync State` row in **one authorized write** (the write that records a capture carries the same authorization that approved the capture — no separate confirmation).
 - **Read** in **Step 3 (Feasibility)** by the `feasibility-check` agent — the main thread passes it the file path and the Trip budget value.
 - After every write: regenerate the file (which recomputes via the formulas) and refresh the `## Spending` summary line in the plan.
+- **After the trip**, the wrap-up adds an **Actuals** sheet with what was actually charged (see `## Actuals` below and `trip-wrapup.md`).
+
+## Actuals
+
+The Spending sheet records what was **booked**. The **Actuals** sheet records what was **charged**: one row per transaction from the trip, written by the wrap-up from the `spend-reconciler` digest. It's the same file, so there's still one place for the money.
+
+| Col | Header | Notes |
+|---|---|---|
+| A | Date | the transaction date |
+| B | Merchant | as the statement shows it |
+| C | Amount (home) | **as charged** — the card already converted foreign spend, so no FX here. **Money out is positive; refunds, credits and repayments are negative** (many finance apps show spending as negative, so flip their signs) |
+| D | Bucket | `Lodging` · `Flights` · `Car` · `Transport` · `Fuel` · `Food` · `Activities` · `Fees` · `Gear` · `Other` · `Credits` (a dropdown). A refund goes in the bucket it offsets |
+| E | Booking ID | the `## Bookings` ID a charge or refund belongs to; blank for spend on the road |
+| F | Phase | `Pre-trip` · `Trip` · `Post-trip` |
+| G | Source | the finance app or statement it came from |
+| H | Note | e.g. *"balance — second installment, not a duplicate"* |
+| I | Key | the transaction ID, or `date\|merchant\|amount`; how regeneration matches rows |
+
+- **Summary, in columns K–L:** one SUMIF per bucket, then:
+  - **Charged (in transactions)**;
+  - **Booked, not in transactions:** the booked total of every booking with no Actuals row (paid on points, on another card, by a companion, or before the source's history);
+  - **Trip cost**, the sum of the two;
+  - **Booked total**, linked to the Spending sheet's Trip total;
+  - **Spent beyond bookings** (trip cost − booked);
+  - **Trip budget**, linked to the Spending sheet's budget;
+  - **Under (over) budget**.
+
+  Every figure is a formula. Trip cost, not the charged sum, is the headline: a booking no transaction shows still cost money.
+- **A Booking ID goes only on a complete set of charges.** A booking's extras get its ID only alongside its base charge. Without the base charge, they're logged as road spend with a note, so the booking still counts at its booked total (see `trip-wrapup.md`).
+- **The Spending sheet gains two formula columns** once Actuals has rows:
+  - **Charged (home):** the net of the Actuals rows carrying that booking's ID.
+  - **Charged vs total (home):** charged minus the booked total. Positive means it was charged more than booked; negative means less, or a balance that hasn't posted.
+
+  The booked Total is never changed to match a charge. The gap is the finding.
+- **Rows merge by key.** Passing `actuals` to the script updates matching rows and appends new ones, and keeps rows it doesn't mention, including ones the traveler typed by hand (a cash expense). An entry with `"remove": true` drops its row. A bookings-only regeneration carries the sheet over unchanged.
+- **Payment status still follows evidence.** An Actuals row showing a booking's charge is statement evidence. The wrap-up uses it to fill Charge verified and settle `unknown` or `deposit paid` (see `## Totals, deposits, and payment status`).
+- **No Actuals rows means no Actuals sheet** and no extra columns. A trip that hasn't ended, or one closed without a transaction source, looks exactly as before.
 
 ## Unknown amounts and edge cases
 

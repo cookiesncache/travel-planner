@@ -99,7 +99,7 @@ Each stop carries **opening hours / closed-days / a seasonal window** (from the 
 
 ## Party-scaled pacing
 
-Scale the thresholds above to who's travelling and the stated pace preference — and to any **saved pace adjustment** from earlier trips (`pace_adjustment` in the state file, passed in by the main thread; see `SKILL.md`, Follow-up wrap-up). Apply it as written (e.g. "max 4 planned stops per day") and say in the verdict that it came from the traveler's past trips. A family with young children, travellers with accessibility needs, or a "relaxed pace" traveller hits over-packed sooner — add buffer and lower the heavy-day bar; a solo "see-everything" traveller tolerates more. **Must-do anchors are fixed:** rebalance the day around them, never propose cutting one.
+Scale the thresholds above to who's travelling and the stated pace preference — and to any **saved pace adjustment** from earlier trips (`pace_adjustment` in the state file, passed in by the main thread; see `trip-wrapup.md` → `## 3. Learn from the cuts`). Apply it as written (e.g. "max 4 planned stops per day") and say in the verdict that it came from the traveler's past trips. A family with young children, travellers with accessibility needs, or a "relaxed pace" traveller hits over-packed sooner — add buffer and lower the heavy-day bar; a solo "see-everything" traveller tolerates more. **Must-do anchors are fixed:** rebalance the day around them, never propose cutting one.
 
 ## Weather
 

@@ -71,17 +71,7 @@ Reconcile the travel plan:
 4. **Route by trip dates:**
    - Trip is in the future → run the full workflow (Steps 2–7)
    - Trip is in progress → lead with **today's briefing** (`references/daily-briefing.md`: the day's fixed times, weather, money due in person, tonight's to-dos, and re-planning when the day slips), then Steps 2, then 5–7 (scoped to The Trip tasks); skip the feasibility loop (Step 3) and readiness (Step 4) — pacing and prep are moot once travel is underway
-   - Trip has fully passed → Steps 6 and 7, scoped to the Follow-up checklist (deadline-bound follow-ups — insurance-claim windows, equipment returns, a deposit-paid booking's balance charge — still get reminders), then the **wrap-up** below; when Follow-up wraps up, set that trip's `status: done` in the state file
-
-**Follow-up wrap-up: learn from the cuts.** Read the plan's `## Cut log` (see `references/itinerary-integration.md`) and summarize it by reason code — e.g. *"6 stops cut: 4 for `time`, 2 for `backtrack`, plus 1 dinner downgraded"*. If a pattern is clear, propose **one** pace adjustment for future trips, stated as a rule feasibility can apply:
-
-- 3 or more `time` cuts → lower the planned-stops-per-day ceiling (e.g. *"max 4 planned stops per day"*), or add a buffer per day.
-- 2 or more `backtrack` cuts → *"flag any backtrack over 20 min before the day starts"*.
-- Mostly `interest` cuts → fewer discovery picks per day, weighted harder to stated interests.
-
-Report `weather` cuts, but leave them out of the pattern: rain says nothing about pace.
-
-Present it under **gate 1**. On approval, save it as `pace_adjustment` at the top level of `.claude/travel-planner.local.md` (it belongs to the traveler, not one trip — see `references/sync-protocol.md`), replacing any earlier one, and say it will shape the next trip's pacing. A declined proposal saves nothing. With fewer than 3 cuts, just report them; don't propose a change.
+   - Trip has fully passed → the **trip wrap-up** (`references/trip-wrapup.md`). It covers what the trip actually cost against its bookings and budget (the read-only `spend-reconciler` agent, on a connected finance app or a statement export), follow-ups with deadlines (refunds still owed, disputes, insurance claims, all through Steps 6 and 7 scoped to the Follow-up checklist), a pace adjustment learned from the `## Cut log`, and a `## Trip summary` in the plan. It ends by setting that trip's `status: done` in the state file.
 
 Only ask about what genuinely can't be inferred. Summarize what you found, then proceed with Steps 2–7 only where an update is needed:
 

@@ -91,6 +91,8 @@ trips:
     connectors:
       calendar: Google Calendar
       tasks: Todoist
+      # finance: Monarch     # read-only transaction source for the wrap-up; recorded only
+      #                      # when the user picked one of several (see capabilities.md)
       # budget: Splitwise   # set only when a budget connector is connected; then it
       #                     # becomes the money source of truth and the local file is suppressed
   - id: lisbon-2026-07

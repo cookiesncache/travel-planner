@@ -24,6 +24,13 @@ Any tool that can create, read, and update tasks or projects (e.g. Todoist, Asan
 
 Any tool that can search and read emails (e.g. Gmail, Outlook). Use when connected to surface booking confirmations missing from the plan. See `email-integration.md` for full guidance.
 
+## Personal finance
+
+Any tool that can list the traveler's card and bank transactions, such as Monarch, YNAB, Copilot, or a bank's own connector. It is used **read-only**, once a trip has ended, by the `spend-reconciler` agent: matching charges to bookings and totalling what the trip actually cost (see `trip-wrapup.md`).
+- The plugin never edits, recategorizes, tags or splits a transaction, and never moves money. Nothing about it goes in Sync State.
+- Without one, the wrap-up asks once for a statement export (CSV, XLSX or PDF). Failing that, it closes out on bookings alone.
+- This is not the deferred budget connector. The local spending file stays the money source of truth (see `spending-integration.md`).
+
 ## Reminders
 
 Set reminders for time-sensitive prep tasks. Options: calendar alert, due-dated task in the task app, or scheduled-task session capability. If more than one of these is available, ask the user which to use for reminders rather than choosing for them. See `reminder-integration.md` for full guidance.

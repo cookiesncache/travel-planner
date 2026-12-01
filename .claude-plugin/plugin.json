@@ -1,7 +1,7 @@
 {
   "name": "travel-planner",
-  "version": "1.8.0",
-  "description": "Guides Claude through planning any trip end-to-end — road trips, flights, international travel, city breaks — using a 7-step workflow: activity & dining discovery, adversarial feasibility (pacing, weather, budget, safety, legality, seasonal routes), trip readiness (visa, packing, vaccinations, insurance), schedule, tasks, and reminders, plus a daily briefing on the road that re-plans the day when it slips — all built around a connector-agnostic travel plan that syncs with your calendar, itinerary, and task apps.",
+  "version": "1.9.0",
+  "description": "Guides Claude through planning any trip end-to-end — road trips, flights, international travel, city breaks — using a 7-step workflow: activity & dining discovery, adversarial feasibility (pacing, weather, budget, safety, legality, seasonal routes), trip readiness (visa, packing, vaccinations, insurance), schedule, tasks, and reminders, plus a daily briefing on the road that re-plans the day when it slips, and a post-trip wrap-up that reconciles what the trip actually cost — all built around a connector-agnostic travel plan that syncs with your calendar, itinerary, and task apps.",
   "author": {
     "name": "cookiesncache"
   },

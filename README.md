@@ -46,6 +46,14 @@ Tell it you're running late, or that a stop is closed, and it re-plans the rest 
 
 💰 Your trip's money lives in a **standalone spending spreadsheet** with live formulas — budget, trip total, what's left, what's still due at the property, and deposit balances still to be charged, all recalculating the moment you change an amount. It handles **multiple currencies**, converting each booking into your home currency while keeping the original foreign amounts. It opens and recalculates in LibreOffice, Apple Numbers, Google Sheets, or Excel (no proprietary software needed): you edit the amounts and the budget, the totals take care of themselves. Each booking is logged at its full total even when you've only paid a deposit, and it's only marked paid when a receipt or card charge shows it — a "Prepaid" rate label doesn't count. The plan itself keeps just a one-line summary and a pointer to the file, so the numbers live in exactly one place and never drift between copies.
 
+🧾 When you're home, say *"I'm back, let's wrap up my trip"* or run `/travel-planner:wrapup` to close the trip out:
+- **What it actually cost.** It reads your transactions from a connected finance app (or a statement export you give it) and matches each charge to its booking. It flags any booking charged more than you booked, a balance that looks like a double charge, and a refund that never arrived. The rest of the trip's spending (food, fuel, fees) goes into buckets, and an **Actuals** sheet in the same spending file shows actual against booked and budget.
+- **Follow-ups with deadlines.** Refunds to chase, charges to query, and insurance claims become tasks with due dates.
+- **Pace.** It looks at what you cut along the way and can suggest a gentler pace for next time.
+- **A short trip summary** goes at the top of the plan.
+
+It only reads your finance app; it never changes a transaction there.
+
 ✨ Connectors are detected automatically at the start of each session — add one anytime and the plugin will start using it on your next trip. Switch apps by disconnecting the old one and connecting the new one; no reconfiguration needed.
 
 ---
@@ -65,6 +73,9 @@ Your trip tasks sync here. Not connected? Tasks stay in the plan as a checklist 
 
 **📬 An email app** *(optional)* — Gmail, Outlook, etc.
 If connected, the plugin scans for booking confirmations and flags anything missing from your plan. Worth knowing: connecting email gives Claude access to your inbox beyond just travel confirmations.
+
+**💳 A personal-finance app** *(optional)*: Monarch, YNAB, Copilot, etc.
+This is used read-only, after the trip, to see what each booking was actually charged and what you spent on the road. Without one, the wrap-up can work from a statement export instead. Worth knowing: connecting it gives Claude read access to all your transactions. The plugin reports only trip-related ones and never changes anything in the app.
 
 ---
 
@@ -139,3 +150,4 @@ Or use a slash command for a direct entry point:
 - `/travel-planner:scan` — scan email for new confirmations and cancellations
 - `/travel-planner:status` — a quick read-only snapshot of where things stand
 - `/travel-planner:today` — during the trip: today's briefing, and a re-plan when the day slips (`tomorrow` for the night-before preview)
+- `/travel-planner:wrapup` — after the trip: actual cost against bookings and budget, refunds and claims still open, and a trip summary

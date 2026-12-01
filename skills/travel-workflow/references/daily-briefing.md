@@ -12,7 +12,7 @@ Everything it needs is already in the plan, the spending file, and the feasibili
 - **Trip not in progress:**
   - **Starts within 7 days:** brief day 1 as a preview, headed with the countdown. Give a forecast only if the date is within forecast range.
   - **Further out:** say so in one line and point to `/travel-planner:status`.
-  - **Passed:** say so and offer the wrap-up (`/travel-planner:checkin`).
+  - **Passed:** say so and offer the wrap-up (`/travel-planner:wrapup`).
 - **Status bookkeeping.** If the briefing day falls inside the trip and the state file still says `status: planning`, set `status: in-trip` and mention it in one line. It's the same kind of status write as `done` at wrap-up (see `sync-protocol.md`). Never rewrite a `done` status; brief by the dates and mention the mismatch in one line. A scheduled run skips the write (see below).
 
 ## What the brief contains

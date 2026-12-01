@@ -38,6 +38,20 @@ Contract (see spending-integration.md):
   * Formula ranges and the summary block grow with the booking count — no fixed
     row ceiling.
 
+Actuals (v1.9.0, post-trip wrap-up):
+  An optional second sheet, "Actuals", holds what was ACTUALLY charged: one row
+  per transaction, in the home currency as charged (the card already converted
+  foreign spend). A row with a Booking ID is a charge (or refund) against that
+  booking; a row without one is spend on the road (food, fuel, fees). Its
+  summary buckets the spend and compares it with the booked total and the
+  budget, and the Spending sheet gains Charged (home) / Charged - Total (home)
+  columns so a booking charged more than its total stands out.
+  * Rows merge BY KEY (a transaction ID, or date|merchant|amount): a regen that
+    passes `actuals` updates matching rows and appends new ones; existing rows
+    it doesn't mention — including ones typed by hand — are kept. An entry with
+    "remove": true drops its row. A regen with no `actuals` carries the sheet
+    over unchanged, so a later bookings-only regen never loses it.
+
 Usage:
   from generate_spending_xlsx import generate_spending_xlsx
   generate_spending_xlsx(bookings, budget=3000, home_currency="USD",
@@ -49,18 +63,24 @@ Usage:
   #    "currency":"USD","amount":450,"rate":1,"charge":"2026-06-05 450.00"},
   #   {"id":"tyo-bk2","item":"Hotel Shinjuku","conf":"XYZ789","pay":"deposit paid",
   #    "currency":"JPY","amount":90000,"deposit":30000,"balance_due_date":"2026-09-01",
-  #    "rate":0.0067}, ... ]}
+  #    "rate":0.0067}, ... ],
+  #  "actuals": [   # optional, post-trip
+  #   {"key":"txn-123","date":"2026-09-18","merchant":"Hotel Shinjuku",
+  #    "amount":612.40,"bucket":"Lodging","booking_id":"tyo-bk2","phase":"Trip",
+  #    "source":"Monarch","note":"incl. city tax"}, ... ]}
 
   python generate_spending_xlsx.py --demo
 """
 from __future__ import annotations
 
+import datetime as _dt
 import json
 import os
+import shutil
 import sys
 
 from openpyxl import Workbook, load_workbook
-from openpyxl.styles import Font, PatternFill
+from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
 
 # --- layout (single source of the cell layout) -----------------------------
@@ -81,17 +101,46 @@ PAY_STATUSES = ("paid in full", "deposit paid", "pay at property", "points", "un
 # Pre-1.6 vocabulary. "prepaid" was often written from a rate label with no
 # charge evidence; it maps to "paid in full" to keep the user's own record, and
 # the next email reconcile re-derives the status from receipts.
-LEGACY_PAY = {"prepaid": "paid in full", "due-on-arrival": "pay at property"}
+LEGACY_PAY = {"prepaid": "paid in full", "paid": "paid in full",
+              "due-on-arrival": "pay at property", "due on arrival": "pay at property",
+              "due in person": "pay at property"}
 
 # Header names an existing file may use for each preserved input, newest first.
+# Compared NORMALIZED (lowercase, letters and digits only), so "Amount ($)" and
+# "amount" both match "Amount" — hand-made trackers rarely spell headers exactly.
 READ_ALIASES = {
-    "total": ("Total", "Amount"),
+    "total": ("Total", "Amount", "Cost", "Price"),
     "deposit": ("Deposit",),
     "due": ("Balance due by",),
     "charge": ("Charge verified",),
-    "rate": ("FX→home",),
-    "pay": ("Payment status",),
+    "rate": ("FX→home", "FX rate", "Rate"),
+    "pay": ("Payment status", "Status"),
 }
+BUDGET_LABELS = ("tripbudget", "budget")
+HEADER_SCAN_ROWS = 25        # a hand-made tracker may put a title and summary above its table
+
+
+def _norm(s):
+    return "".join(ch for ch in str(s).lower() if ch.isalnum())
+
+# --- Actuals sheet layout ----------------------------------------------------
+ACT_SHEET = "Actuals"
+ACT_HEADERS = ["Date", "Merchant", "Amount (home)", "Bucket", "Booking ID",
+               "Phase", "Source", "Note", "Key"]
+(A_DATE, A_MERCH, A_AMT, A_BUCKET, A_BID, A_PHASE, A_SRC, A_NOTE, A_KEY) = range(1, 10)
+A_FIELDS = {"date": A_DATE, "merchant": A_MERCH, "amount": A_AMT, "bucket": A_BUCKET,
+            "booking_id": A_BID, "phase": A_PHASE, "source": A_SRC, "note": A_NOTE,
+            "key": A_KEY}
+A_SUM_LABEL, A_SUM_VALUE = 11, 12                         # K / L, like the Spending sheet
+BUCKETS = ("Lodging", "Flights", "Car", "Transport", "Fuel", "Food", "Activities",
+           "Fees", "Gear", "Other", "Credits")
+BUCKET_ALIASES = {"flight": "Flights", "airfare": "Flights", "credit": "Credits",
+                  "refund": "Credits", "dining": "Food", "meals": "Food",
+                  "gas": "Fuel", "parking": "Fees", "tolls": "Fees", "activity": "Activities",
+                  "tickets": "Activities", "rental car": "Car", "hotel": "Lodging"}
+PHASES = ("Pre-trip", "Trip", "Post-trip")
+# extra Spending-sheet columns, written only when the Actuals sheet has rows
+COL_CHARGED, COL_DIFF = 13, 14                            # M / N
 
 # home-currency display formats for the home columns / budget / summary
 HOME_FORMATS = {
@@ -126,37 +175,230 @@ def _blank(x):
 
 
 def _pay(x):
-    s = (str(x).strip().lower() if not _blank(x) else "")
+    s = (" ".join(str(x).strip().lower().split()) if not _blank(x) else "")
     s = LEGACY_PAY.get(s, s)
     return s if s in PAY_STATUSES else "unknown"
 
 
+class UnrecognizedLayout(ValueError):
+    """The existing file has no recognizable bookings table. Regenerating would
+    overwrite it without preserving anything, so the script refuses."""
+
+
+def _bucket(x):
+    s = "" if _blank(x) else str(x).strip()
+    for b in BUCKETS:
+        if s.lower() == b.lower():
+            return b
+    return BUCKET_ALIASES.get(s.lower(), "Other")
+
+
+def _phase(x):
+    s = "" if _blank(x) else str(x).strip().lower()
+    return next((p for p in PHASES if p.lower() == s), None)
+
+
+def _date(x):
+    """A date cell value: real dates stay dates; 'YYYY-MM-DD…' strings parse."""
+    if isinstance(x, _dt.datetime):
+        return x.date()
+    if isinstance(x, _dt.date) or _blank(x):
+        return x if not _blank(x) else None
+    try:
+        return _dt.date.fromisoformat(str(x).strip()[:10])
+    except ValueError:
+        return str(x)
+
+
+def _actual_key(r):
+    if not _blank(r.get("key")):
+        return str(r["key"]).strip()
+    amt = _num(r.get("amount"))
+    return "%s|%s|%s" % (_date(r.get("date")), str(r.get("merchant") or "").strip().lower(),
+                         "" if amt is None else "%.2f" % amt)
+
+
+def _read_existing_actuals(path):
+    """Rows of an existing Actuals sheet, read by header name, in sheet order."""
+    if not os.path.exists(path):
+        return []
+    wb = load_workbook(path)
+    if ACT_SHEET not in wb.sheetnames:
+        return []
+    ws = wb[ACT_SHEET]
+    # data headers only (A–I): the summary block in K–L reuses the word "Bucket"
+    header = {}
+    for c in range(1, min(ws.max_column, len(ACT_HEADERS)) + 1):
+        v = ws.cell(1, c).value
+        if v is not None:
+            header.setdefault(str(v).strip(), c)
+    cols = {f: header.get(ACT_HEADERS[c - 1]) for f, c in A_FIELDS.items()}
+    rows = []
+    for r in range(2, ws.max_row + 1):
+        rec = {f: (ws.cell(r, c).value if c else None) for f, c in cols.items()}
+        if _blank(rec.get("date")) and _num(rec.get("amount")) is None:
+            continue                                       # not a transaction (blank or a stray note)
+        rows.append(rec)
+    return rows
+
+
+def _merge_actuals(existing, incoming):
+    """Merge incoming rows into existing ones by key. Incoming values win where
+    given; existing rows the incoming list doesn't mention are kept."""
+    merged, order = {}, []
+    for rec in existing:
+        k = _actual_key(rec)
+        if k not in merged:
+            order.append(k)
+        merged[k] = dict(rec, key=k)
+    for rec in incoming or []:
+        k = _actual_key(rec)
+        if rec.get("remove"):
+            if k in merged:
+                order.remove(k)
+                del merged[k]
+            continue
+        base = merged.get(k, {})
+        if k not in merged:
+            order.append(k)
+        row = dict(base)
+        row.update({f: v for f, v in rec.items() if f in A_FIELDS and not _blank(v)})
+        row["key"] = k
+        merged[k] = row
+    return [merged[k] for k in order]
+
+
+def _write_actuals(wb, rows, home_currency, spending_refs):
+    """Write the Actuals sheet. spending_refs: cell refs on the Spending sheet for
+    the booked total and the budget, so the comparison is live."""
+    ws = wb.create_sheet(ACT_SHEET)
+    hf = home_fmt(home_currency)
+    ws.append(ACT_HEADERS)
+    for col in range(1, len(ACT_HEADERS) + 1):
+        ws.cell(1, col).font = Font(bold=True)
+        ws.cell(1, col).fill = INPUT_FILL
+    rows = sorted(rows, key=lambda r: (str(_date(r.get("date")) or ""),
+                                       str(r.get("merchant") or "")))
+    for i, rec in enumerate(rows, start=2):
+        ws.cell(i, A_DATE, _date(rec.get("date"))).number_format = "yyyy-mm-dd"
+        ws.cell(i, A_MERCH, rec.get("merchant"))
+        ws.cell(i, A_AMT, _num(rec.get("amount"))).number_format = hf
+        ws.cell(i, A_BUCKET, _bucket(rec.get("bucket")))
+        ws.cell(i, A_BID, None if _blank(rec.get("booking_id")) else str(rec["booking_id"]))
+        ws.cell(i, A_PHASE, _phase(rec.get("phase")))
+        ws.cell(i, A_SRC, rec.get("source"))
+        ws.cell(i, A_NOTE, rec.get("note"))
+        ws.cell(i, A_KEY, rec.get("key"))
+        for col in range(1, len(ACT_HEADERS) + 1):
+            ws.cell(i, col).fill = INPUT_FILL
+    last = max(len(rows) + 1, 2)
+    rng = lambda col: "$%s$2:$%s$%d" % ("ABCDEFGHI"[col - 1], "ABCDEFGHI"[col - 1], last)
+
+    dv_b = DataValidation(type="list", formula1='"%s"' % ",".join(BUCKETS), allow_blank=True)
+    dv_p = DataValidation(type="list", formula1='"%s"' % ",".join(PHASES), allow_blank=True)
+    ws.add_data_validation(dv_b)
+    ws.add_data_validation(dv_p)
+    dv_b.add("D2:D%d" % last)
+    dv_p.add("F2:F%d" % last)
+
+    def put(r, label, value, is_formula=True, bold=False):
+        lc = ws.cell(r, A_SUM_LABEL, label)
+        vc = ws.cell(r, A_SUM_VALUE, value)
+        vc.number_format = hf
+        vc.fill = FORMULA_FILL if is_formula else INPUT_FILL
+        if bold:
+            lc.font = vc.font = Font(bold=True)
+
+    ws.cell(1, A_SUM_LABEL, "Bucket").font = Font(bold=True)
+    ws.cell(1, A_SUM_VALUE, "Actual").font = Font(bold=True)
+    r = 2
+    for b in BUCKETS:
+        put(r, b, '=SUMIF(%s,"%s",%s)' % (rng(A_BUCKET), b, rng(A_AMT)))
+        r += 1
+    L = "ABCDEFGHIJKL"[A_SUM_VALUE - 1]
+    seen_r, unseen_r, cost_r = r + 1, r + 2, r + 3
+    booked_r, beyond_r, budget_r, vs_r = r + 5, r + 6, r + 7, r + 8
+    put(seen_r, "Charged (in transactions)", "=SUM(%s)" % rng(A_AMT), bold=True)
+    # a booking with no Actuals row at all (paid before the window, by points, on
+    # another card) still cost money: count it at its booked total so the trip
+    # cost isn't understated
+    put(unseen_r, "Booked, not in transactions",
+        '=SUMIF(%s,"",%s)' % (spending_refs["charged_rng"], spending_refs["home_rng"]), bold=True)
+    put(cost_r, "Trip cost", "=%s%d+%s%d" % (L, seen_r, L, unseen_r), bold=True)
+    put(booked_r, "Booked total (Spending sheet)", "=%s" % spending_refs["total"], bold=True)
+    put(beyond_r, "Spent beyond bookings", "=%s%d-%s%d" % (L, cost_r, L, booked_r), bold=True)
+    put(budget_r, "Trip budget", "=%s" % spending_refs["budget"], bold=True)
+    put(vs_r, "Under (over) budget",
+        '=IF(%s%d="","",%s%d-%s%d)' % (L, budget_r, L, budget_r, L, cost_r), bold=True)
+    # legend sits under the summary (K), never in the data columns A–I, which are
+    # read back as transactions on the next regeneration
+    legend_r = vs_r + 2
+    ws.cell(legend_r, A_SUM_LABEL,
+            "What was actually charged, in %s as it hit the card or account. Booking ID "
+            "ties a charge or refund to a booking; blank = spend on the road. Refunds and "
+            "credits are negative, in the bucket they offset (Credits for ones tied to "
+            "nothing). Trip cost = what's in transactions + bookings with no transaction "
+            "here, at their booked total. Yellow = editable, grey = calculated." % home_currency)
+    ws.cell(legend_r, A_SUM_LABEL).alignment = Alignment(wrap_text=True, vertical="top")
+    for col, width in zip("ABCDEFGHIJKL", (12, 30, 14, 12, 12, 10, 12, 40, 22, 2, 30, 14)):
+        ws.column_dimensions[col].width = width
+    return ACT_SHEET, rng(A_BID), rng(A_AMT)
+
+
+def _find_header(ws):
+    """(row, {normalized header: column}) of the bookings table: the first row,
+    within HEADER_SCAN_ROWS, with an ID column and an amount or status column."""
+    wanted = {_norm(n) for k in ("total", "pay") for n in READ_ALIASES[k]}
+    for r in range(1, min(ws.max_row, HEADER_SCAN_ROWS) + 1):
+        hdr = {}
+        for c in range(1, ws.max_column + 1):
+            v = ws.cell(r, c).value
+            if v is not None:
+                hdr.setdefault(_norm(v), c)
+        if "id" in hdr and wanted & set(hdr):
+            return r, hdr
+    return None, {}
+
+
 def _read_existing_inputs(path):
     """Preserve user-edited inputs and the Trip budget from an existing file,
-    keyed by ID and located by HEADER NAME — so a pre-1.6 file migrates."""
+    keyed by ID and located by HEADER NAME — so a pre-1.6 file, or a hand-made
+    tracker with a title block above its table, migrates.
+
+    Returns (inputs, budget, is_current_layout). Raises UnrecognizedLayout when
+    the file exists but holds no recognizable bookings table."""
     inputs, budget = {}, None
     if not os.path.exists(path):
-        return inputs, budget
+        return inputs, budget, True
     wb = load_workbook(path)
     ws = wb["Spending"] if "Spending" in wb.sheetnames else wb.active
-    header = {str(ws.cell(1, c).value).strip(): c
-              for c in range(1, ws.max_column + 1) if ws.cell(1, c).value is not None}
-    cols = {k: next((header[n] for n in names if n in header), None)
+    hrow, header = _find_header(ws)
+    if hrow is None:
+        raise UnrecognizedLayout(
+            "%s has no bookings table this script recognizes (no ID column next to an "
+            "amount or status column in its first %d rows). Not overwriting it: copy "
+            "its values into the bookings JSON by hand, or move it aside first."
+            % (path, HEADER_SCAN_ROWS))
+    current = hrow == 1 and [ws.cell(1, c).value for c in range(1, len(HEADERS) + 1)] == HEADERS
+    cols = {k: next((header[_norm(n)] for n in names if _norm(n) in header), None)
             for k, names in READ_ALIASES.items()}
-    for row in range(FIRST_DATA_ROW, ws.max_row + 1):
-        rid = ws.cell(row, COL_ID).value
-        if not _blank(rid):
+    id_col = header["id"]
+    for row in range(1, ws.max_row + 1):
+        rid = ws.cell(row, id_col).value
+        if row > hrow and not _blank(rid):               # a booking row
             inputs[str(rid)] = {k: (ws.cell(row, c).value if c else None)
                                 for k, c in cols.items()}
             continue
-        for c in range(1, ws.max_column):                # summary label, value to its right
-            if ws.cell(row, c).value == "Trip budget":
+        for c in range(1, ws.max_column):                # budget: a label with its value to the right
+            lab = ws.cell(row, c).value
+            if isinstance(lab, str) and _norm(lab) in BUDGET_LABELS and _num(ws.cell(row, c + 1).value) is not None:
                 budget = ws.cell(row, c + 1).value
-    return inputs, budget
+    return inputs, budget, current
 
 
 def generate_spending_xlsx(bookings, budget=None, home_currency="USD",
-                           out_path="spending.xlsx", preserve_existing_inputs=True):
+                           out_path="spending.xlsx", preserve_existing_inputs=True,
+                           actuals=None):
     """Write the spending spreadsheet.
 
     bookings: iterable of dicts with keys id (required), item, conf, pay,
@@ -167,12 +409,36 @@ def generate_spending_xlsx(bookings, budget=None, home_currency="USD",
               home; defaults to 1.0 for home-currency rows).
     budget:   trip budget in the home currency, or None.
     home_currency: the currency totals roll up to.
+    actuals:  optional iterable of charged transactions for the Actuals sheet —
+              dicts with key, date, merchant, amount (home, as charged),
+              bucket, booking_id, phase, source, note; "remove": true drops a
+              row. Merged into any existing Actuals rows by key (see above).
     """
     bookings = list(bookings)
     home_currency = (home_currency or "USD").upper()
     preserved, preserved_budget = ({}, None)
+    existing_actuals = []
     if preserve_existing_inputs:
-        preserved, preserved_budget = _read_existing_inputs(out_path)
+        preserved, preserved_budget, current = _read_existing_inputs(out_path)
+        existing_actuals = _read_existing_actuals(out_path)
+        if not current:
+            # an older or hand-made layout: keep the original next to it before
+            # rewriting, since columns the schema doesn't have (Notes, Category)
+            # won't carry over
+            stem, ext = os.path.splitext(out_path)
+            backup = "%s.before-migration-%s%s" % (stem, _dt.date.today().isoformat(), ext)
+            if not os.path.exists(backup):
+                shutil.copy2(out_path, backup)
+            print("migrated an older layout; original kept as %s" % backup)
+    actual_rows = _merge_actuals(existing_actuals, actuals)
+    net = sum(_num(r.get("amount")) or 0.0 for r in actual_rows)
+    if actual_rows and net < 0:
+        # money out is positive. Finance apps often report spending as negative
+        # numbers; passed through as-is, the trip looks thousands under budget
+        raise ValueError(
+            "Actuals net to %.2f: charges must be positive and refunds negative. "
+            "The amounts look sign-flipped (many finance apps report spending as "
+            "negative) — flip them and regenerate." % net)
     if budget is None:
         budget = preserved_budget
     budget = _num(budget)
@@ -266,8 +532,10 @@ def generate_spending_xlsx(bookings, budget=None, home_currency="USD",
 
     put_summary(rows["total"], "Trip total", "=SUM(%s)" % rng(COL_HOME), True)
     put_summary(rows["budget"], "Trip budget", budget, False)
+    # blank, not -total, until a budget is set
     put_summary(rows["remaining"], "Remaining",
-                "=%s%d-%s%d" % (LETTER[COL_BAL], rows["budget"], LETTER[COL_BAL], rows["total"]),
+                '=IF({b}="","",{b}-{t})'.format(b="%s%d" % (LETTER[COL_BAL], rows["budget"]),
+                                                t="%s%d" % (LETTER[COL_BAL], rows["total"])),
                 True)
     put_summary(rows["at_property"], "Still due at property",
                 '=SUMIF(%s,"pay at property",%s)' % (rng(COL_PAY), rng(COL_BAL)), True)
@@ -281,6 +549,32 @@ def generate_spending_xlsx(bookings, budget=None, home_currency="USD",
             "Total = the booking total in its native currency (never just the deposit); "
             "Total (home) converts via FX→home to %s. Charge verified = only a charge a "
             "receipt or statement confirms." % home_currency)
+
+    if actual_rows:
+        refs = {"total": "Spending!$%s$%d" % (LETTER[COL_BAL], rows["total"]),
+                "budget": "Spending!$%s$%d" % (LETTER[COL_BAL], rows["budget"]),
+                "home_rng": "Spending!$K$%d:$K$%d" % (first, data_last),
+                "charged_rng": "Spending!$M$%d:$M$%d" % (first, data_last)}
+        sheet, bid_rng, amt_rng = _write_actuals(wb, actual_rows, home_currency, refs)
+        for col, label in ((COL_CHARGED, "Charged (home)"),
+                           (COL_DIFF, "Charged vs total (home)")):
+            ws.cell(1, col, label).font = Font(bold=True)
+            ws.cell(1, col).fill = FORMULA_FILL
+        for r in range(FIRST_DATA_ROW, row):
+            ref = {"a": "A%d" % r, "k": "K%d" % r, "m": "M%d" % r,
+                   "s": sheet, "b": bid_rng, "v": amt_rng}
+            # what the Actuals sheet shows charged against this booking (net of refunds);
+            # blank when nothing is logged against it yet
+            ws.cell(r, COL_CHARGED,
+                    '=IF(COUNTIF({s}!{b},{a})=0,"",SUMIF({s}!{b},{a},{s}!{v}))'.format(**ref))
+            # positive = charged more than the booking total; negative = less (or a
+            # balance that hasn't posted)
+            ws.cell(r, COL_DIFF, '=IF(OR({m}="",{k}=""),"",{m}-{k})'.format(**ref))
+            for col in (COL_CHARGED, COL_DIFF):
+                ws.cell(r, col).number_format = hf
+                ws.cell(r, col).fill = FORMULA_FILL
+        ws.column_dimensions["M"].width = 16
+        ws.column_dimensions["N"].width = 22
 
     for col, width in zip("ABCDEFGHIJKL", (12, 30, 16, 16, 9, 12, 12, 14, 22, 9, 14, 16)):
         ws.column_dimensions[col].width = width
@@ -305,12 +599,31 @@ def _demo():
          "pay": "deposit paid", "currency": "USD", "amount": 465.12, "deposit": 232.56,
          "balance_due_date": "2026-09-10"},
     ]
+    actuals = [
+        {"date": "2026-06-02", "merchant": "JAL", "amount": 450, "bucket": "Flights",
+         "booking_id": "tyo-bk1", "phase": "Pre-trip", "source": "demo"},
+        {"date": "2026-06-04", "merchant": "Ryokan Hakone deposit", "amount": 232.56,
+         "bucket": "Lodging", "booking_id": "tyo-bk5", "phase": "Pre-trip", "source": "demo"},
+        {"date": "2026-09-10", "merchant": "Ryokan Hakone balance", "amount": 232.56,
+         "bucket": "Lodging", "booking_id": "tyo-bk5", "phase": "Trip", "source": "demo"},
+        {"date": "2026-09-14", "merchant": "Hotel Shinjuku", "amount": 612.40,
+         "bucket": "Lodging", "booking_id": "tyo-bk2", "phase": "Trip", "source": "demo",
+         "note": "city tax on top of the booked total"},
+        {"date": "2026-09-14", "merchant": "Ichiran Shibuya", "amount": 21.30,
+         "bucket": "Food", "phase": "Trip", "source": "demo"},
+        {"date": "2026-09-15", "merchant": "Suica top-up", "amount": 33.50,
+         "bucket": "Transport", "phase": "Trip", "source": "demo"},
+    ]
     out = generate_spending_xlsx(bookings, budget=3000, home_currency="USD",
-                                 out_path="demo-spending.xlsx")
+                                 out_path="demo-spending.xlsx", actuals=actuals)
     print("wrote %s" % os.path.abspath(out))
     print("Expected after recalc (home USD): Trip total 1518.12, Remaining 1481.88, "
           "Still due at property 603.00, Balance still to be charged 232.56, "
           "Payment status unknown 1; 2 amounts pending (1 points, 1 unpriced).")
+    print("Actuals: charged 1582.32 (Lodging 1077.52, Flights 450, Food 21.30, "
+          "Transport 33.50); booked-not-in-transactions 0 (the two unseen bookings "
+          "have no home total); trip cost 1582.32; beyond bookings 64.20; under budget "
+          "1417.68; Shinjuku charged 9.40 over its total.")
 
 
 def main(argv):
@@ -323,7 +636,8 @@ def main(argv):
     with open(argv[1], encoding="utf-8") as fh:
         data = json.load(fh)
     out = generate_spending_xlsx(data.get("bookings", []), data.get("budget"),
-                                 data.get("home_currency", "USD"), argv[2])
+                                 data.get("home_currency", "USD"), argv[2],
+                                 actuals=data.get("actuals"))
     print("wrote %s" % os.path.abspath(out))
     return 0
 
