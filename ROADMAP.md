@@ -1,5 +1,96 @@
 # Roadmap
 
+## Finance app before and during the trip — ✅ implemented (2026-12-04, v1.10.0)
+
+Issue #7, following #6. v1.9.0 used a connected personal-finance app only after the trip. Personal Finance in Claude (Plaid) [can't be used in Claude Code or Cowork](https://support.claude.com/en/articles/18185620-use-personal-finance-with-claude), so a connected app such as Monarch, or a statement export, is how the plugin sees real money. This release adds two read-only checks and settles the savings-goal question.
+
+1. **Affordability, before the trip.** A new read-only `trip-affordability` agent reads:
+   - cash flow over the last 6 complete months;
+   - non-monthly bills due before departure;
+   - other goals' planned contributions;
+   - the traveler's own budget line for travel, if there is one.
+
+   It returns **aggregates only**: what's free by departure, and the monthly set-aside to reach it. The traveler picks the figure, and it becomes the Trip budget.
+2. **Spend so far, during the trip.** A new `spend-so-far` mode of `spend-reconciler` covers the day before departure through today:
+   - road spend by bucket, posted and pending kept apart;
+   - booking charges kept apart, because they're already counted at their booked totals;
+   - the latest posted date, since finance apps lag.
+
+   It writes nothing; the wrap-up stays the only writer of actuals.
+3. **Trip savings goal: linked read-only (option c).** The plugin suggests the figures. The traveler creates the goal in their app and names it, and the plugin reads its progress.
+
+**Decisions.**
+- **Opt-in only.** Nothing reads the finance app unless the traveler accepts an offer or asks.
+  - The intake offer is one clause in the existing budget question, made only when no budget was given, and never repeated.
+  - Spend so far runs only when asked; `/today` and its scheduled runs never read the app.
+  - With no finance app connected, the plugin doesn't mention one. This is the one exception to "mention the connect-to-save benefit once".
+- **Item 3 is (c), not (b) "create the goal behind gate 2".**
+  - **Where the read-only rule comes from.** It was added in v1.9.0. Its recorded reasons: the spending file is the one editable copy of the money; subagents don't write (the Stop hook and gate 2 only see the main thread); transaction text is untrusted.
+  - **A goal touches no transaction and moves no money,** but its target would be a second, editable copy of the Trip budget.
+  - **Creating one would also need a Stop-hook exemption,** because every `mcp__*` trip-data write needs a Sync State row.
+  - **A new goal starts at $0,** so the traveler would still link accounts in the app.
+  - **So the plugin never creates, edits, or allocates to a goal or budget.** A linked goal is a `savings_goal` pointer in the state file with no Sync State row. Its progress shows at check-ins on a future trip, or when asked, and a target that differs from the Trip budget is pointed out, never changed.
+- **The range comes from the traveler's own data,** with no percentages chosen by the plugin.
+  - Low end: the leanest recent month. High end: a typical (median) month.
+  - Both are after other goals' contributions and bills due before departure.
+  - It counts new money only, plus a linked goal's balance.
+- **A travel line in the traveler's budget** (raised in review):
+  - its planned amount is **shown, not added** to the range, because it's a share of the same surplus;
+  - its past spending is **left out** of the monthly figures, so an earlier trip doesn't make a month look lean;
+  - an app category of travel is **supporting evidence only** when the reconciler sorts charges, never enough alone and never a reason to exclude;
+  - spend so far is compared only with the spending file's Trip budget, never with the app's monthly travel budget.
+- **Privacy:**
+  - Affordability figures (income, surplus, goals) stay in the conversation, never in the plan, the spending file, or the artifact.
+  - The new agent never returns a merchant, bill, account, or category name other than the travel line's.
+  - The finance apps' `intent` field is always generic (`budgeting`, `cash_flow_planning`, `savings_goals`), never `other`, and never carries trip details.
+- **The budget-connector docs** now say "budget connector" means a cost-splitting app (Splitwise, Tricount), per the 2026-11-29 decision. `spending-integration.md` had still listed YNAB and Google Sheets.
+
+**Files.** New:
+- `agents/trip-affordability.md`
+- `references/finance-checks.md`
+
+Changed:
+- `agents/spend-reconciler.md` (`spend-so-far` mode, intent rule, travel-category hint)
+- `capabilities.md` (Personal finance)
+- `SKILL.md` (triggers, intake offer, routes, no finance advertising)
+- `daily-briefing.md`, `sync-protocol.md` (`savings_goal`), `spending-integration.md`, `trip-wrapup.md`
+- `commands/plan.md`, `commands/checkin.md`
+- `README.md` and `plugin.json`
+
+**Not yet run: replays.** They need the maintainer's Monarch sign-in.
+- **Setup.** Headless, with `--output-format stream-json`, against a sandbox copy of the California trip, with every Monarch write tool in `--disallowedTools`.
+- **Pre-flight.** List the session's `mcp__<server>__*` names and diff them against the block list, since v1.9.0's run 1 blocked the wrong name. Then confirm one read succeeds.
+- **The runs:**
+  1. **Affordability at intake.** Pass if:
+     - there are 0 finance calls from the main thread;
+     - intents are generic and descriptions are null;
+     - no merchant, bill, account or other-goal names appear;
+     - signs are positive;
+     - the low and high ends, and the set-aside, re-check offline from the monthly figures;
+     - the travel line, if any, is shown and its past spending stated as left out;
+     - only the picked figure is written.
+  2. **Goal link.** Pass if only `GetGoals` is called, `savings_goal` is recorded with no Sync State row, a mismatch is flagged, nothing is written, and the Stop hook approves.
+  3. **Spend so far,** with "today is Sep 26, 2026". Pass if:
+     - the window is Sep 19 → Sep 26;
+     - Curry Village's installment is counted as a booking charge, not road spend;
+     - the buckets are within 1% of run 4's corrected Actuals rows dated on or before Sep 26;
+     - none of run 2's non-trip rows appear;
+     - the spending file and the plan are unchanged.
+
+     Known gap: a past trip has no pending transactions.
+  4. **`/today` with Monarch connected:** 0 finance calls.
+  5. **Wrap-up regression** (the travel-category hint reaches it): trip cost within 1% of **$4,958.88**. This also covers v1.9.0's last fixes, which were never re-run.
+  6. **No finance app:** intake and `/today` are unchanged, and no app is mentioned.
+  7. **Declined offer:** 0 finance calls afterwards, and no re-offer at `/checkin`.
+
+**Open.**
+- **Unverified Monarch details:**
+  - that `GetCashFlow` signs amounts like `GetTransactions` (about 70% confident);
+  - that `GetBudget` reports rollover balances (its schema doesn't say);
+  - that the default travel category is "Travel & Vacation" (about 60% confident).
+- **Leaving past travel spending out of the monthly figures** is a judgment, about 65% confident it's the better default. It overstates what's free for someone who travels most months.
+
+---
 ## Post-trip wrap-up — ✅ implemented (2026-11-30, v1.9.0)
 
 Backlog item 3. A finished trip used to get only the Follow-up checklist and the cut-log review. `/travel-planner:wrapup` (and the passed-trip route) now closes it out in five parts, each confirmed on its own:
@@ -560,11 +651,16 @@ Each is thin: a `description` + `argument-hint`, `$ARGUMENTS` pass-through, and 
 > Revisit when Splitwise or Tricount ships an official connector.
 >
 > **2026-11-30 (v1.9.0):** the post-trip wrap-up now reads transactions, read-only, from any connected finance app, Monarch included. It uses them as proof of payment and to measure actual spend. That's separate from this item: the finance app doesn't become the source of truth, and nothing is split. Cost splitting stays deferred on the same terms.
+>
+> **2026-12-04 (v1.10.0): still deferred, and narrowed in writing.**
+> - **Meaning.** "Budget connector" means a **cost-splitting** app: Splitwise or Tricount. YNAB and Trail Wallet, named below before the 11-29 decision, are budget-only, so they no longer qualify.
+> - **Docs.** `spending-integration.md` and `sync-protocol.md` now say this.
+> - **The finance app's role.** v1.10.0 adds opt-in affordability and spend-so-far checks on a connected finance app, read-only. It never becomes the source of truth, and the plugin never creates a goal or budget in it.
 
-Add a budgeting/cost split app as an optional connector. Especially valuable for groups. The travel plan is the natural home for budget tracking — the connector syncs spend data in and out.
+Add a cost-splitting app as an optional connector. Especially valuable for groups. The travel plan is the natural home for budget tracking — the connector syncs spend data in and out.
 
 ### Connector support
-Splitwise, Tricount, YNAB, Trail Wallet — detect what's connected, use it if available, skip silently if not.
+Splitwise, Tricount — detect what's connected, use it if available, skip silently if not. (YNAB and Trail Wallet were listed here until the 2026-11-29 decision tied this item to cost splitting.)
 
 ### Behavior by traveler type
 
@@ -576,7 +672,7 @@ Splitwise, Tricount, YNAB, Trail Wallet — detect what's connected, use it if a
 | Family | Useful for spend tracking; splitting less relevant |
 
 ### What it should do
-- On first session: if a budgeting app is connected, offer to set up a trip budget and shared expense tracker; add a budget line to the travel plan
+- On first session: if a cost-splitting app is connected, offer to set up a trip budget and shared expense tracker; add a budget line to the travel plan
 - On return sessions: import new expenses from the connected app into the plan; flag anything that looks unaccounted for
 - For groups: suggest splitting setup early in the Preparation phase before money starts moving
 

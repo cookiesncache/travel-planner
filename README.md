@@ -54,6 +54,11 @@ Tell it you're running late, or that a stop is closed, and it re-plans the rest 
 
 It only reads your finance app; it never changes a transaction there.
 
+💳 If you've connected a personal-finance app, two more checks are available. **Neither runs unless you say yes or ask.**
+- **Before the trip.** When you haven't named a budget, intake offers in one line to check what fits. If you say yes, it reports how much is free by departure, from your own recent months: from your leanest month to a typical one, after other savings goals and bills due before the trip. It also gives the monthly amount to set aside. If your budget has a travel category, it shows what you've already planned there. You pick the budget, and only that figure is saved; your income and other figures stay in the conversation. It's an estimate from your data, not financial advice.
+- **A savings goal.** If you want one, create it yourself in your finance app and tell Claude its name. Claude then shows its progress at check-ins before the trip. It never creates or changes a goal.
+- **During the trip.** Ask *"how am I doing on budget?"* for road spend so far (food, fuel, fees) on top of your bookings, against your budget. Pending charges are shown separately, since finance apps can lag a day or more. The daily briefing never reads your finance app.
+
 ✨ Connectors are detected automatically at the start of each session — add one anytime and the plugin will start using it on your next trip. Switch apps by disconnecting the old one and connecting the new one; no reconfiguration needed.
 
 ---
@@ -75,7 +80,10 @@ Your trip tasks sync here. Not connected? Tasks stay in the plan as a checklist 
 If connected, the plugin scans for booking confirmations and flags anything missing from your plan. Worth knowing: connecting email gives Claude access to your inbox beyond just travel confirmations.
 
 **💳 A personal-finance app** *(optional)*: Monarch, YNAB, Copilot, etc.
-This is used read-only, after the trip, to see what each booking was actually charged and what you spent on the road. Without one, the wrap-up can work from a statement export instead. Worth knowing: connecting it gives Claude read access to all your transactions. The plugin reports only trip-related ones and never changes anything in the app.
+This is used read-only, after the trip, to see what each booking was actually charged and what you spent on the road. Before and during the trip, it's used only if you accept the offer or ask (see above). Without one, the wrap-up can work from a statement export instead. Worth knowing:
+- Connecting it gives Claude read access to all your transactions.
+- The plugin reports only trip-related ones, or totals, and never changes anything in the app: no transaction, budget or goal.
+- Some apps, Monarch among them, ask why each request is made. The plugin sends only a generic purpose such as "budgeting", never details of your trip.
 
 ---
 

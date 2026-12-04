@@ -105,6 +105,7 @@ Ask once, optionally: *"Anything you want to remember from this trip — a highl
 ## 5. Close out
 
 - Set the trip's `status: done` in the state file. Open Follow-up tasks don't block this; they live in the task app or the plan.
+- If the trip has a linked `savings_goal`, say in one line that they can close or reuse it in their finance app. The plugin never changes it (see `finance-checks.md`).
 - Refresh the itinerary artifact so the page shows the summary. The first-publish approval already covers a refresh.
 - Say what's left in one line, e.g. *"Closed. One thing still open: the Budget refund — task due Oct 14."*
 
