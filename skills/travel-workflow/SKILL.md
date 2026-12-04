@@ -9,8 +9,10 @@ description: >
   holiday", "planning a weekend away", "we're taking a getaway to X",
   or asks to review or add tasks to an existing trip plan, update a travel
   plan, check what's still missing for a trip, or says "what's left for
-  my trip" or "I'm back, let's wrap up my trip" — or, during a trip, asks
-  "what's the plan today?" or says they're running behind.
+  my trip" or "I'm back, let's wrap up my trip", or asks "can I afford this
+  trip?" or about their trip savings goal — or, during a trip, asks
+  "what's the plan today?", "how am I doing on budget?", or says they're
+  running behind.
 ---
 
 # Travel Workflow
@@ -31,7 +33,7 @@ One plugin hook (a **sync-back check**) blocks ending a turn until connector wri
 
 ## Capabilities
 
-See `references/capabilities.md` for all available tools and session capabilities. All tool use is conditional on availability — never hard-stop because a tool is missing. When a capability is missing, mention the connect-to-save benefit **once**, then drop it.
+See `references/capabilities.md` for all available tools and session capabilities. All tool use is conditional on availability — never hard-stop because a tool is missing. When a capability is missing, mention the connect-to-save benefit **once**, then drop it. **Exception: a personal-finance app is never suggested.** When none is connected, don't mention one; finance checks are opt-in even when one is (see `references/finance-checks.md`).
 
 ## Traveler defaults
 
@@ -69,8 +71,8 @@ Reconcile the travel plan:
    - **Propose, don't apply:** present everything — additions (from `missing`), removals/flags (from `cancelled`/`orphaned`), status changes — and get the user's confirmation before writing (gate 1). Then apply per `sync-protocol.md` (re-status rows; connector cleanup after gate-2 confirmation). The plan is the deduplication anchor; never re-surface a handled item as new — but a *new* confirmation number for the same vendor + dates of a `cancelled`/`orphaned` item is a re-booking, so surface it.
 3. **Confirm the baseline.** Present the plan to the user and get explicit confirmation before proceeding — do not begin writing until the user approves. If the trip's state-file entry has no `itinerary_artifact` line, it predates the artifact default. First check for a page that already exists (a legacy `artifact_url` key, or an artifact link in the plan's header — see `references/sync-protocol.md`) and record it if found. Otherwise offer the migration once here, and record the answer (rendered or `declined`) so it isn't re-asked. Declining changes nothing about how the trip works.
 4. **Route by trip dates:**
-   - Trip is in the future → run the full workflow (Steps 2–7)
-   - Trip is in progress → lead with **today's briefing** (`references/daily-briefing.md`: the day's fixed times, weather, money due in person, tonight's to-dos, and re-planning when the day slips), then Steps 2, then 5–7 (scoped to The Trip tasks); skip the feasibility loop (Step 3) and readiness (Step 4) — pacing and prep are moot once travel is underway
+   - Trip is in the future → run the full workflow (Steps 2–7). If its state-file entry has a linked `savings_goal`, include one line of its progress in the summary (`references/finance-checks.md`).
+   - Trip is in progress → lead with **today's briefing** (`references/daily-briefing.md`: the day's fixed times, weather, money due in person, tonight's to-dos, and re-planning when the day slips), then Steps 2, then 5–7 (scoped to The Trip tasks); skip the feasibility loop (Step 3) and readiness (Step 4) — pacing and prep are moot once travel is underway. When the traveler asks how they're doing on budget, run the **spend-so-far** check (`references/finance-checks.md`); never run it unasked.
    - Trip has fully passed → the **trip wrap-up** (`references/trip-wrapup.md`). It covers what the trip actually cost against its bookings and budget (the read-only `spend-reconciler` agent, on a connected finance app or a statement export), follow-ups with deadlines (refunds still owed, disputes, insurance claims, all through Steps 6 and 7 scoped to the Follow-up checklist), a pace adjustment learned from the `## Cut log`, and a `## Trip summary` in the plan. It ends by setting that trip's `status: done` in the state file.
 
 Only ask about what genuinely can't be inferred. Summarize what you found, then proceed with Steps 2–7 only where an update is needed:
@@ -87,6 +89,7 @@ Gather intake, then generate the baseline travel plan. Only ask for what can't b
 - **Who's traveling** — solo, couple, group, family with kids (and ages if relevant)
 - **Pets** — coming along or staying home
 - **Budget + home currency** — the total trip budget, if the user has one in mind, and the **home currency** it's tracked in. Use the home-currency setting (see **Traveler defaults**) when it's set. Otherwise infer it from the user's home location or the currency they state the budget in, and default to USD if unclear. Feeds the spending file's Trip budget, home currency, and Remaining figures. Bookings in other currencies are converted to the home currency there (native amounts kept). If they don't have a budget, leave it unset (the spending file omits those figures until one is established).
+  - **Affordability offer (opt-in).** Only when a personal-finance app is connected and the user hasn't given a budget, add one clause to the budget question, not a separate prompt: *"Any budget in mind? If not, I can check what fits using Monarch"* (name the connected app). If they accept, run the read-only `trip-affordability` agent and present its figures as `references/finance-checks.md` describes. The figure they pick becomes the Trip budget. If they ignore or decline it, or no finance app is connected, ask nothing more and never re-offer it; they can still ask *"can I afford this trip?"* later.
 - **Origin** (trips with flights) — the airport the trip departs from and returns to. Default it to the home-airport setting. Ask only when that's unset, or when the user's message or a booking shows a different airport. Pass it to feasibility (the outbound and return-day legs) and to readiness (getting to and from that airport).
 - **What's already booked** — use any context already loaded from connected tools; ask only for what isn't already known. Capture as free text (e.g. "flights booked, hotel sorted, nothing else yet")
 - **Interests + travel-style/pace** — what they enjoy (museums, outdoors, food, nightlife) and whether they prefer a packed schedule or a relaxed one. Infer if the user's message makes it clear; ask briefly if not. If the state file has a saved **`pace_adjustment`** from an earlier trip, start from it and mention it in one line (*"Last trip you cut 4 stops for time, so I'll plan at most 4 a day — say if this trip is different"*).

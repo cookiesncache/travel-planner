@@ -50,6 +50,7 @@ Keep this order. Leave out any section that is empty. The brief is read on a pho
      - `pay at property` rows for a lodging checking in or out today, with the amount in the native currency and the home currency;
      - any `Balance due by` date that falls today or tomorrow;
      - the remaining budget, in one line.
+   - **Never read a finance app here.** The spend-so-far check (`finance-checks.md`) runs only when the traveler asks, never as part of the brief, and never in a scheduled run.
 8. **Tasks due.** List open tasks in the plan's `## Tasks` that are due today or overdue. Put them in this order:
    1. tasks that today's plan depends on;
    2. tasks that tomorrow depends on, which also go in "do tonight" below;
