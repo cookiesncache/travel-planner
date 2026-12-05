@@ -29,7 +29,7 @@ What the plugin does with a connected personal-finance app **before** and **duri
 - **The range comes from the traveler's own months:** the low end is the leanest recent month, the high end a typical one. The plugin applies no percentages of its own.
 - **Name the caveats the digest raises,** in one line each: low-confidence history, household-wide figures, and that savings already in accounts aren't counted.
 - **The traveler's own figure,** if they gave one: say whether it `fits` (at or under the low end), is `tight` (between the ends), or is `over` (above the high end), with its monthly set-aside.
-- **Money already spoken for:** name it once as a total, e.g. *"after the $583 a month already going to savings or investments"*. It's whichever is larger: other goals' planned contributions, or recurring transfers to savings or investment accounts.
+- **Money already spoken for:** name it once as a total, e.g. *"after the $400 a month already going to savings or investments"*. It's whichever is larger: other goals' planned contributions, or recurring transfers to savings or investment accounts.
 - **No range** (a typical month leaves nothing after that money and the bills before departure): say so plainly, with no advice, and leave the budget to the traveler.
 - **Always close with** *"An estimate from your connected data, not financial advice."*
 
