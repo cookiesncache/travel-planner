@@ -1,5 +1,64 @@
 # Roadmap
 
+## Trip savings: travel category first — ✅ implemented (2026-12-05, v1.10.1)
+
+Raised by the maintainer while setting up the v1.10.0 replays: the traveler's own **travel budget category** (Monarch's "Travel & Vacation") is where trip money is usually set aside, so it should come before a savings goal.
+
+**Decisions.**
+- **Order:**
+  1. The trip's savings source is the travel budget category: a category, or a group with nothing else in it, whose name says travel or vacation.
+  2. A goal the traveler created is used only when there's no travel category.
+  3. A traveler who asks for a goal by name gets that goal.
+- **Still opt-in and read-only.**
+  - After an accepted affordability check, one line suggests the monthly amount to plan in the category, and its progress is shown at check-ins only if the traveler says yes.
+  - The plugin never sets or moves a budget amount, for the same reason it never creates a goal: the spending file stays the one editable copy of the money.
+- **Progress line for a category:** the carried-over balance (if the app reports one), plus the plan for each month to departure, minus this month's spending, against the Trip budget. The gap is stated, never fixed. The plugin says once that the category may also fund other trips.
+- **State file:** `savings_goal` becomes `trip_savings: {app, kind: category|goal, id, name}`. A v1.10.0 `savings_goal` is read as `kind: goal` and renamed on the next write.
+- **No finance app means no mention.** This now explicitly covers a finance app connected to the account but switched off in the session.
+  - **Why:** replay 6, run as a true headless plugin run, listed Monarch among apps to switch on, after reading the account's connectors.
+
+**Files.**
+- `agents/trip-affordability.md` (`goal-progress` → `savings-progress`, `linkedGoal` → `savings`, `travelBudget.id`)
+- `references/finance-checks.md`
+- `capabilities.md`, `SKILL.md`, `sync-protocol.md`, `trip-wrapup.md`
+- `commands/checkin.md`
+- `README.md` and `plugin.json`
+
+**Replays (2026-12-05, in a cloud session, against the maintainer's real Monarch data).**
+- **Setup.**
+  - Every Monarch write tool (38) and all of Privacy.com were blocked by session deny rules. The block was confirmed by the denied tools dropping out of the session's tool list.
+  - The agent instructions ran as sub-agents. The main thread made no Monarch call.
+  - A script then audited each sub-agent's transcript for tool names, intents and dates only, never results.
+  - Across 25 Monarch calls in five runs: all reads, every intent generic (`budgeting`, `cash_flow_planning`, `savings_goals`), and no `intent_description`.
+- **A separate `claude -p --plugin-dir` run in the cloud** signs in and loads the plugin, but has no connectors at all. So only replay 6 could run as a true plugin run.
+- **Replay 6 (no finance app).**
+  - The first run asked for a budget with no offer. But it called `ListConnectors`, saw Monarch connected to the account but switched off, and listed it among apps to switch on. That led to the rule fix above.
+  - The re-run made no mention of Monarch.
+- **Metadata check (no amounts), settling the v1.10.0 open notes:**
+  - **Signs:** `GetCashFlow` reports spending as negative and income as positive, so the agent's sign flip is needed.
+  - **The category's name:** the travel category is "Travel & Vacation". It sits in "Travel & Lifestyle", a group whose name says travel but which holds five other categories.
+  - **A near-miss:** a disabled, budget-excluded "Business Travel & Meals" category would have matched a word search.
+  - **Rollover:** `GetBudget` reports carried-over balances (`rollover_amount`, with `available_amount`) only on the current month's line, and leaves out categories with no amount set. `GetCategories` has `has_rollover`.
+- **Replay 2 (travel category progress).**
+  - The first run found "Travel & Vacation" and returned a projection of $0. In a fixed-and-flex budget, a flexible category with no allocation has nothing planned and draws on the shared flexible budget, so a $0 projection misleads.
+  - **Fix:** say "nothing planned and nothing carried over" instead, and note the shared flexible budget.
+  - The re-run did exactly that. It also skipped a narrower trip-overspend category, and didn't use the mixed group.
+- **Replay 1 (affordability).**
+  - **Arithmetic:** it re-checks to within $1 of rounding against the digest's own figures: median, minimum and maximum monthly surplus after leaving out past travel spending, 4 months to departure, and one bill before it.
+  - **The goal question.** The first run subtracted a goal's planned monthly contribution, though Monarch reports nothing contributed recently. The maintainer confirmed that amount really leaves every month, by a transfer the app doesn't link to the goal.
+  - **Rule now:** subtract the larger of goal plans and recurring transfers to savings or investment accounts, and never treat a goal plan as unfunded because the app reports no contributions.
+  - **A gap the first run exposed:** it had to improvise when the median was positive but the high end wasn't. Now any high end at or below 0 means no range and no set-aside.
+  - **Privacy:** it had also listed per-month surpluses in its notes, which are now ruled out.
+  - **The re-run** returned no range, stating plainly that a typical month doesn't cover the money spoken for plus the bill. It left out per-month figures, and named only the travel category.
+- **Not run here:**
+  - replays 3–5, which need the California sandbox files and the run-4 benchmark;
+  - replay 7, and the plugin's own conversation for replays 1 and 2: the offer clause, the closing line, writing the budget, `trip_savings` in the state file, and no re-offer. All need a plugin run that can see Monarch.
+
+**Open.**
+- **Monarch's recurring list didn't show that monthly transfer.** Only the goal's plan caught it. A traveler with a regular investment transfer and no goal would have it counted as free money. A fix would read monthly transfers out of cash flow (`category_type: transfer`). Not done; it needs a rule for telling savings transfers from paying a card or moving money between checking accounts.
+- **Headless runs can't write the trip's state file in `.claude/`.** An allow rule didn't change that on CLI 2.1.336. The replay runbook works around it.
+
+---
 ## Finance app before and during the trip — ✅ implemented (2026-12-04, v1.10.0)
 
 Issue #7, following #6. v1.9.0 used a connected personal-finance app only after the trip. Personal Finance in Claude (Plaid) [can't be used in Claude Code or Cowork](https://support.claude.com/en/articles/18185620-use-personal-finance-with-claude), so a connected app such as Monarch, or a statement export, is how the plugin sees real money. This release adds two read-only checks and settles the savings-goal question.
