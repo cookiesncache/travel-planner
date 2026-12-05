@@ -29,7 +29,8 @@ What the plugin does with a connected personal-finance app **before** and **duri
 - **The range comes from the traveler's own months:** the low end is the leanest recent month, the high end a typical one. The plugin applies no percentages of its own.
 - **Name the caveats the digest raises,** in one line each: low-confidence history, household-wide figures, and that savings already in accounts aren't counted.
 - **The traveler's own figure,** if they gave one: say whether it `fits` (at or under the low end), is `tight` (between the ends), or is `over` (above the high end), with its monthly set-aside.
-- **No range** (spending at or above income): say so plainly, with no advice, and leave the budget to the traveler.
+- **Money already spoken for:** name it once as a total, e.g. *"after the $583 a month already going to savings or investments"*. It's whichever is larger: other goals' planned contributions, or recurring transfers to savings or investment accounts.
+- **No range** (a typical month leaves nothing after that money and the bills before departure): say so plainly, with no advice, and leave the budget to the traveler.
 - **Always close with** *"An estimate from your connected data, not financial advice."*
 
 **The traveler picks.** The figure the traveler picks or types becomes the spending file's Trip budget, written as at any intake. It's their answer, so there's no extra gate. Before departure, a later check changes the Trip budget only if the traveler says so.
@@ -50,7 +51,7 @@ The plugin never sets or moves a budget amount and never creates a goal. The tra
 ## Trip savings (travel category first)
 
 **The trip's savings source in the finance app, in this order:**
-1. **The traveler's travel budget category,** a category (or a group with nothing else in it) whose name says travel or vacation, such as Monarch's "Travel & Vacation".
+1. **The traveler's travel budget category:** the enabled category they use for personal trips, such as Monarch's "Travel & Vacation". The agent judges it from the category's name and group rather than matching words. It never picks a disabled or budget-excluded category, or one for work travel. If more than one fits, ask which in one line.
 2. **A savings goal the traveler created,** only when there's no travel category.
 
 If the traveler asks by name to track a particular goal instead, use that goal; their word wins. Never offer a goal when a travel category exists.
@@ -66,6 +67,7 @@ If the traveler asks by name to track a particular goal instead, use that goal; 
 **Progress line,** from `savings-progress` mode:
 - **Category:** *"Trip savings (Travel & Vacation): $1,200 carried over + $300 a month planned ≈ $2,400 by Apr 10, against a $2,500 trip budget."*
   - With no carried-over balance reported, give the planned amounts only: *"Travel & Vacation plans $300 a month: about $1,200 by Apr 10, against a $2,500 trip budget."*
+  - With nothing planned and nothing carried over, say exactly that instead of a $0 projection: *"Travel & Vacation has nothing planned before Apr 10 and no balance carried over, so nothing is set aside there yet."* If the agent notes it draws on a shared flexible budget, add that in a few words.
   - The first time, add that the category may also pay for other trips.
 - **Goal:** *"Trip savings: $1,200 of $3,500, 1 month behind (Monarch)."*
 - **A gap.** If the projection or the goal's target differs from the Trip budget, say so in one line: *"That's $100 short of the $2,500 trip budget. The plugin uses the spending file's figure."* The same for a goal's target date that isn't the departure date.
