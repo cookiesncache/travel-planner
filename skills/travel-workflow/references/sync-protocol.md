@@ -88,8 +88,9 @@ trips:
     itinerary_artifact: https://claude.ai/code/artifact/…   # URL | declined | unavailable | absent = not yet offered
     status: planning      # planning | in-trip | done
     daily_briefing: "07:00 JST, Sep 12–20"   # schedule | declined | absent = not yet offered
-    # savings_goal: { app: Monarch, id: "goal_123", name: "Tokyo 2027" }   # read-only link to a goal
-    #                     # the traveler created and named (see finance-checks.md); absent = none linked
+    # trip_savings: { app: Monarch, kind: category, id: "cat_123", name: "Travel & Vacation" }
+    #                     # read-only link to the trip's savings: the travel budget category first, a goal
+    #                     # the traveler created otherwise (see finance-checks.md); absent = none linked
     connectors:
       calendar: Google Calendar
       tasks: Todoist
@@ -109,7 +110,7 @@ updated: 2026-06-13
 ---
 ```
 
-- **Write it** (ordinary Write tool) as soon as a trip is identified in intake — at the latest when the plan file is created. **Update it** when a plan filename, spending-file name, itinerary artifact, trip status, linked savings goal, or connector choice changes; set a trip's `status: done` when its Follow-up wraps up. Record the user's app choice under that trip's `connectors` when they pick one — that name is what Sync State's Connector column uses.
+- **Write it** (ordinary Write tool) as soon as a trip is identified in intake — at the latest when the plan file is created. **Update it** when a plan filename, spending-file name, itinerary artifact, trip status, linked trip savings, or connector choice changes; set a trip's `status: done` when its Follow-up wraps up. Record the user's app choice under that trip's `connectors` when they pick one — that name is what Sync State's Connector column uses.
 - **One entry per trip — never overwrite or delete entries.** Starting a new trip *appends* a new entry and repoints `active_trip`; it does not replace the previous trip, whose entry stays so its plan file remains discoverable. `active_trip` is the trip the current session is working on, and the default when the user doesn't say which.
 - **It doubles as the returning-user pointer:** Step 1 reads the `trips` list to find each trip's plan file instead of guessing.
 - **`itinerary_artifact` has four states.** A **URL** means a page is published for that trip — refresh *that* one, never publish a second; it also records that the user already approved the upload, so later refreshes don't re-ask. **`declined`** means they said no; honour it permanently and don't re-offer. **`unavailable`** means publishing isn't possible in their setup (plan, auth, provider, or org policy — see `itinerary-integration.md`); don't retry every session, and clear it if they say they've signed in. **Absent** means the trip predates the artifact default and hasn't been asked — that is the migration trigger. **Before treating it as absent, look for a page that already exists:**
@@ -119,7 +120,7 @@ updated: 2026-06-13
   If you find one, it is the trip's page. Record it as `itinerary_artifact` (renaming `artifact_url`) on the next state-file write, and refresh that page; never publish a second one. The field points at a derived view; it is never a fallback source of truth, and `plan_file` stays authoritative regardless of its value.
 - **`status` moves `planning` → `in-trip` → `done`.** The first daily brief inside the trip's dates sets `in-trip` (a scheduled run doesn't write it); the Follow-up wrap-up sets `done`.
 - **`daily_briefing`** records the morning-briefing offer: the schedule that was created (time, zone, dates) or `declined`. Absent means not yet offered. Never re-offer after `declined`. A schedule isn't a connector, so it gets no Sync State row (see `daily-briefing.md`).
-- **`savings_goal`** is a read-only link to a savings goal the traveler created in their finance app and named: the app, the goal's ID, and its name. It's written once the traveler confirms which goal they meant, and removed if they unlink it. The plugin only reads the goal's progress and never writes to it, so it gets no `## Sync State` row, the same as any finance-app read (see `finance-checks.md`).
+- **`trip_savings`** is a read-only link to where the trip's savings are tracked in the traveler's finance app: `kind: category` for their travel budget category (the default), or `kind: goal` for a savings goal they created, used only when there's no travel category or they asked for that goal. It holds the app, the kind, the ID, and the name. It's written only after the traveler says yes and confirms the source, and removed if they unlink it. The plugin only reads its progress and never writes to it, so it gets no `## Sync State` row, the same as any finance-app read (see `finance-checks.md`). **A legacy `savings_goal` key** (v1.10.0) is read as `trip_savings` with `kind: goal`, and renamed on the next write.
 - **`pace_adjustment` is the one cross-trip field.** It belongs to the traveler, not a trip, so it sits at the top level. Only a Follow-up wrap-up writes it, and only after the user approves the proposal under gate 1; a new approval replaces the old value. The next trip's intake reads it as the default pace and Step 3 passes it to `feasibility-check`. Absent means no adjustment.
 - Users should gitignore `*.local.md` (README note).
 

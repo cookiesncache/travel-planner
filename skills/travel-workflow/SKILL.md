@@ -10,7 +10,7 @@ description: >
   or asks to review or add tasks to an existing trip plan, update a travel
   plan, check what's still missing for a trip, or says "what's left for
   my trip" or "I'm back, let's wrap up my trip", or asks "can I afford this
-  trip?" or about their trip savings goal — or, during a trip, asks
+  trip?" or about their trip savings — or, during a trip, asks
   "what's the plan today?", "how am I doing on budget?", or says they're
   running behind.
 ---
@@ -33,7 +33,7 @@ One plugin hook (a **sync-back check**) blocks ending a turn until connector wri
 
 ## Capabilities
 
-See `references/capabilities.md` for all available tools and session capabilities. All tool use is conditional on availability — never hard-stop because a tool is missing. When a capability is missing, mention the connect-to-save benefit **once**, then drop it. **Exception: a personal-finance app is never suggested.** When none is connected, don't mention one; finance checks are opt-in even when one is (see `references/finance-checks.md`).
+See `references/capabilities.md` for all available tools and session capabilities. All tool use is conditional on availability — never hard-stop because a tool is missing. When a capability is missing, mention the connect-to-save benefit **once**, then drop it. **Exception: a personal-finance app is never suggested.** When none is usable in this session, don't mention one. That includes one connected to the account but switched off here: leave it out of any list of apps to connect or switch on. Finance checks are opt-in even when one is usable (see `references/finance-checks.md`).
 
 ## Traveler defaults
 
@@ -71,7 +71,7 @@ Reconcile the travel plan:
    - **Propose, don't apply:** present everything — additions (from `missing`), removals/flags (from `cancelled`/`orphaned`), status changes — and get the user's confirmation before writing (gate 1). Then apply per `sync-protocol.md` (re-status rows; connector cleanup after gate-2 confirmation). The plan is the deduplication anchor; never re-surface a handled item as new — but a *new* confirmation number for the same vendor + dates of a `cancelled`/`orphaned` item is a re-booking, so surface it.
 3. **Confirm the baseline.** Present the plan to the user and get explicit confirmation before proceeding — do not begin writing until the user approves. If the trip's state-file entry has no `itinerary_artifact` line, it predates the artifact default. First check for a page that already exists (a legacy `artifact_url` key, or an artifact link in the plan's header — see `references/sync-protocol.md`) and record it if found. Otherwise offer the migration once here, and record the answer (rendered or `declined`) so it isn't re-asked. Declining changes nothing about how the trip works.
 4. **Route by trip dates:**
-   - Trip is in the future → run the full workflow (Steps 2–7). If its state-file entry has a linked `savings_goal`, include one line of its progress in the summary (`references/finance-checks.md`).
+   - Trip is in the future → run the full workflow (Steps 2–7). If its state-file entry has a linked `trip_savings` source (or a legacy `savings_goal`), include one line of its progress in the summary (`references/finance-checks.md`).
    - Trip is in progress → lead with **today's briefing** (`references/daily-briefing.md`: the day's fixed times, weather, money due in person, tonight's to-dos, and re-planning when the day slips), then Steps 2, then 5–7 (scoped to The Trip tasks); skip the feasibility loop (Step 3) and readiness (Step 4) — pacing and prep are moot once travel is underway. When the traveler asks how they're doing on budget, run the **spend-so-far** check (`references/finance-checks.md`); never run it unasked.
    - Trip has fully passed → the **trip wrap-up** (`references/trip-wrapup.md`). It covers what the trip actually cost against its bookings and budget (the read-only `spend-reconciler` agent, on a connected finance app or a statement export), follow-ups with deadlines (refunds still owed, disputes, insurance claims, all through Steps 6 and 7 scoped to the Follow-up checklist), a pace adjustment learned from the `## Cut log`, and a `## Trip summary` in the plan. It ends by setting that trip's `status: done` in the state file.
 
