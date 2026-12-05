@@ -1,5 +1,36 @@
 # Roadmap
 
+## Trip savings: travel category first — ✅ implemented (2026-12-05, v1.10.1)
+
+Raised by the maintainer while setting up the v1.10.0 replays: the traveler's own **travel budget category** (Monarch's "Travel & Vacation") is where trip money is usually set aside, so it should come before a savings goal.
+
+**Decisions.**
+- **Order:**
+  1. The trip's savings source is the travel budget category: a category, or a group with nothing else in it, whose name says travel or vacation.
+  2. A goal the traveler created is used only when there's no travel category.
+  3. A traveler who asks for a goal by name gets that goal.
+- **Still opt-in and read-only.**
+  - After an accepted affordability check, one line suggests the monthly amount to plan in the category, and its progress is shown at check-ins only if the traveler says yes.
+  - The plugin never sets or moves a budget amount, for the same reason it never creates a goal: the spending file stays the one editable copy of the money.
+- **Progress line for a category:** the carried-over balance (if the app reports one), plus the plan for each month to departure, minus this month's spending, against the Trip budget. The gap is stated, never fixed. The plugin says once that the category may also fund other trips.
+- **State file:** `savings_goal` becomes `trip_savings: {app, kind: category|goal, id, name}`. A v1.10.0 `savings_goal` is read as `kind: goal` and renamed on the next write.
+- **No finance app means no mention.** This now explicitly covers a finance app connected to the account but switched off in the session.
+  - **Why:** replay 6, run as a true headless plugin run, listed Monarch among apps to switch on, after reading the account's connectors.
+
+**Files.**
+- `agents/trip-affordability.md` (`goal-progress` → `savings-progress`, `linkedGoal` → `savings`, `travelBudget.id`)
+- `references/finance-checks.md`
+- `capabilities.md`, `SKILL.md`, `sync-protocol.md`, `trip-wrapup.md`
+- `commands/checkin.md`
+- `README.md` and `plugin.json`
+
+**Replays (2026-12-05, in a cloud session): in progress.**
+- **Setup:** Monarch writes and all Privacy.com tools were blocked by session deny rules. The block was checked by confirming the denied tools dropped out of the session's tool list.
+- **Replay 6 (no finance app):** run as a true `claude -p --plugin-dir` run. The first run mentioned Monarch, which led to the rule fix above. The re-run made no mention of it and asked for a budget without an offer.
+- **Replays 1 and 2 (agent side) and a metadata check:** results to follow.
+- **Replays 3–5:** need the California sandbox files and are left for the maintainer's machine.
+
+---
 ## Finance app before and during the trip — ✅ implemented (2026-12-04, v1.10.0)
 
 Issue #7, following #6. v1.9.0 used a connected personal-finance app only after the trip. Personal Finance in Claude (Plaid) [can't be used in Claude Code or Cowork](https://support.claude.com/en/articles/18185620-use-personal-finance-with-claude), so a connected app such as Monarch, or a statement export, is how the plugin sees real money. This release adds two read-only checks and settles the savings-goal question.
