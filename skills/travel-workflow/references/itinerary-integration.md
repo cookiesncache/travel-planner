@@ -36,6 +36,29 @@ When the traveler drops a planned stop or downgrades a booking **during the trip
 
 Reason codes — exactly one per cut: **`time`** (ran out of day) · **`backtrack`** (doubled back) · **`interest`** (no longer wanted) · **`closed`** (shut, gone, or out of season on the day) · **`budget`** (cost) · **`weather`** (rain, cold, fog, or heat made it not worth it — kept apart from `interest` so a wet day doesn't read as a dull pick). Infer the code from what the traveler said; ask in a few words only if nothing they said points to one. A downgrade (dinner → drinks) is logged as a cut with its reason. The Follow-up wrap-up reads this table to propose a pace adjustment for the next trip (see `trip-wrapup.md` → `## 3. Learn from the cuts`).
 
+## Emergency & contacts
+
+What the traveler needs when something goes wrong, written into the plan right after its header so the offline pack (see `offline-pack.md`) and the artifact can show it. It's filled by the read-only `trip-readiness` agent in `emergency` mode, the first time an offline pack is made, and proposed under gate 1. The traveler can add to it at any time.
+
+```markdown
+## Emergency & contacts
+
+*Looked up 2026-09-05; check a number before relying on it.*
+
+- **Emergency (police, fire, ambulance):** 911
+- **Nearest 24-hour ER:**
+  - Sep 20, desert town: Example Valley Medical Center, 100 Main St · (555) 010-0142 · ~10 min
+  - Sep 21–23, park lodge: park clinic (not an ER; open 9–5) · (555) 010-0177 · nearest ER is Example County Hospital · ~1 h 30
+- **Roadside assistance:** the rental company, (555) 010-0190 (also on the rental agreement)
+- **Trip protection:** card benefits administrator, (555) 010-0123 (also on the back of the card)
+```
+
+*(Example numbers are fictional. Real ones come from the agent's cited sources.)*
+
+- **Embassy or consulate** lines appear only for international trips.
+- **Policy and membership numbers** are added only from the traveler or a captured confirmation, never looked up. The pack puts them in the traveler copy only.
+- It's a plan section like any other: the artifact shows it, and edits go through gate 1. It needs no Sync State row.
+
 ## Bookings
 
 The plan holds booking **identity** here — no amounts. This is the dedup anchor (email confirmations match its `Confirmation #` column), the Stop hook's check target, and what the agents read. The money — amounts, totals, budget — lives in the standalone spending file (see `## Spending` below and `spending-integration.md`).
@@ -59,6 +82,8 @@ Format:
 ```
 
 **Payment status** uses the spending file's evidence-based enum — `paid in full` · `deposit paid` · `pay at property` · `points` · `unknown` — and the same rules: a status other than `unknown` or `pay at property` needs a receipt or charge, never just a rate label (see `spending-integration.md`).
+
+**Contact details** for a stay or the car go in its Item cell after the name: `Desert Rose Motel, Joshua Tree (1 night) · 100 Example Hwy, Joshua Tree CA · (555) 010-0150 · in 3–9:30 PM, out 11 AM`. That's what the offline pack reads. They're captured from the confirmation when it has them, or filled by `lodging-intel` when a pack is made. Door, lockbox and gate codes come only from the traveler's confirmation; they never go in the artifact, only in the traveler copy of the pack.
 
 (An unpriced booking like `tyo-bk3` — confirmed but no amount yet — still gets a row here; its Amount stays blank in the spending file until known.) The ID column uses the same item IDs as the plan body, the Sync State ledger (see `sync-protocol.md`), and the spending file (column A) — a three-way join. Bookings is the identity view, Sync State is the sync view, the spending file is the money view, all joined by ID.
 
@@ -105,6 +130,8 @@ Full breakdown with live formulas: `tokyo-spending.xlsx`.
 
 Do not embed an independently-editable money table in any itinerary deliverable (the Claude artifact, exported doc, Word file, PDF, shared note) — it is instantly a second copy with nothing keeping it in sync, the same drift that hit the task checklist. Reference the spending file instead — e.g. *"Full spending breakdown: `tokyo-spending.xlsx`."* If the user explicitly wants a printable budget, render a clearly-labeled point-in-time snapshot (the `<dest>-spending.csv` export in `spending-integration.md`) — *"Spending snapshot — [date]. Live figures in `tokyo-spending.xlsx`."* — regenerated on demand, never hand-edited.
 
+The offline pack's traveler copy is the one exception, and a narrow one. It shows only what's **due in person** (per booking, plus the total), because that's what the traveler needs at a front desk with no signal. It labels those amounts as a snapshot and points to the spending file for the rest. No budget, booked totals or spending table.
+
 ## The itinerary artifact
 
 **Publish the itinerary as a Claude artifact by default.** `<dest>-itinerary.md` remains the source of truth; the artifact is a live page rendered *from* it. Same generated / labeled / never-hand-edited discipline as the spending CSV snapshot — derived, not a second original.
@@ -138,6 +165,17 @@ The day-by-day body and the `## Bookings` identity list. It does **not** carry:
 
 Artifacts are private to the author until shared, and shareable from the page header. This is the "share the itinerary with a contact at home" case: when a solo traveler is told to leave their plans with someone, the artifact is the thing to send. Mention it there — but let the user do the sharing, and **never share or widen an artifact's audience on their behalf.**
 
+**A shared artifact shows the confirmation numbers.** For a contact who should see where the traveler is but not be able to manage their bookings, or who needs a file rather than a link, the offline pack's **share copy** is the better thing to send (see `## The offline pack` below). It has the same trip with no confirmation numbers, references, money or codes. The traveler sends it; the plugin never does.
+
+## The offline pack
+
+The artifact needs a signal. The offline pack doesn't. It's two PDFs generated from the plan and saved next to it:
+
+- a **traveler copy** with every confirmation number, address, phone, check-in time and emergency contact;
+- a **share copy** for someone at home, with those numbers removed in code.
+
+It's offered once per trip when departure is within 14 days, and made on request with `/travel-planner:offline`. Once one exists, it's regenerated along with any confirmed change to bookings, stays, fixed times or emergency contacts. Same generated / labeled / never-hand-edited discipline as everything else derived from the plan. Full spec: `offline-pack.md`.
+
 ### If the user edits the artifact
 
 Treat it as an import, because that is what it is — a change made outside the source of truth. Surface it, confirm under gate 1, write it into the markdown plan, then refresh the page. Never leave an artifact edit as the only copy of a fact.
@@ -168,7 +206,7 @@ Do not embed an independently-editable task checklist in any itinerary deliverab
 
 ## Updating
 
-Gate 1 applies to Claude-initiated updates (see `sync-protocol.md`). For returning users, update only what's changed — do not regenerate the full plan unless asked. After any confirmed change to the plan body, re-render the trip's artifact (see `## The itinerary artifact`); the markdown write and the re-render are one operation, not two decisions.
+Gate 1 applies to Claude-initiated updates (see `sync-protocol.md`). For returning users, update only what's changed — do not regenerate the full plan unless asked. After any confirmed change to the plan body, re-render the trip's artifact (see `## The itinerary artifact`); the markdown write and the re-render are one operation, not two decisions. The same goes for the offline pack, if the trip has one. Regenerate it with any confirmed change to bookings, stays, fixed times or `## Emergency & contacts`, and say in one line to replace the copy on the phone (see `offline-pack.md` → `## Keeping it current`).
 
 If the prior markdown file cannot be located in the current session, check `.claude/travel-planner.local.md` first — each trip entry records its `plan_file` path (see `sync-protocol.md`). Then:
 

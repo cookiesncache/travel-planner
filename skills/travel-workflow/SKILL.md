@@ -10,7 +10,8 @@ description: >
   or asks to review or add tasks to an existing trip plan, update a travel
   plan, check what's still missing for a trip, or says "what's left for
   my trip" or "I'm back, let's wrap up my trip", or asks "can I afford this
-  trip?" or about their trip savings — or, during a trip, asks
+  trip?" or about their trip savings, or wants "a printable itinerary",
+  "an offline copy", or "something to send my mom" — or, during a trip, asks
   "what's the plan today?", "how am I doing on budget?", or says they're
   running behind.
 ---
@@ -71,7 +72,7 @@ Reconcile the travel plan:
    - **Propose, don't apply:** present everything — additions (from `missing`), removals/flags (from `cancelled`/`orphaned`), status changes — and get the user's confirmation before writing (gate 1). Then apply per `sync-protocol.md` (re-status rows; connector cleanup after gate-2 confirmation). The plan is the deduplication anchor; never re-surface a handled item as new — but a *new* confirmation number for the same vendor + dates of a `cancelled`/`orphaned` item is a re-booking, so surface it.
 3. **Confirm the baseline.** Present the plan to the user and get explicit confirmation before proceeding — do not begin writing until the user approves. If the trip's state-file entry has no `itinerary_artifact` line, it predates the artifact default. First check for a page that already exists (a legacy `artifact_url` key, or an artifact link in the plan's header — see `references/sync-protocol.md`) and record it if found. Otherwise offer the migration once here, and record the answer (rendered or `declined`) so it isn't re-asked. Declining changes nothing about how the trip works.
 4. **Route by trip dates:**
-   - Trip is in the future → run the full workflow (Steps 2–7). If its state-file entry has a linked `trip_savings` source (or a legacy `savings_goal`), include one line of its progress in the summary (`references/finance-checks.md`).
+   - Trip is in the future → run the full workflow (Steps 2–7). If its state-file entry has a linked `trip_savings` source (or a legacy `savings_goal`), include one line of its progress in the summary (`references/finance-checks.md`). If it departs within 14 days, the plan has bookings, and the entry has no `offline_pack` line, offer the **offline pack** once: a PDF that works with no signal, plus a share copy without confirmation numbers for someone at home (`references/offline-pack.md`). Record the answer either way.
    - Trip is in progress → lead with **today's briefing** (`references/daily-briefing.md`: the day's fixed times, weather, money due in person, tonight's to-dos, and re-planning when the day slips), then Steps 2, then 5–7 (scoped to The Trip tasks); skip the feasibility loop (Step 3) and readiness (Step 4) — pacing and prep are moot once travel is underway. When the traveler asks how they're doing on budget, run the **spend-so-far** check (`references/finance-checks.md`); never run it unasked.
    - Trip has fully passed → the **trip wrap-up** (`references/trip-wrapup.md`). It covers what the trip actually cost against its bookings and budget (the read-only `spend-reconciler` agent, on a connected finance app or a statement export), follow-ups with deadlines (refunds still owed, disputes, insurance claims, all through Steps 6 and 7 scoped to the Follow-up checklist), a pace adjustment learned from the `## Cut log`, and a `## Trip summary` in the plan. It ends by setting that trip's `status: done` in the state file.
 
@@ -114,6 +115,8 @@ Every plan file ends with a `## Sync State` section, and every item carries an i
 **Publish the itinerary as a Claude artifact by default.** Once the markdown plan exists, publish it (the `.md` renders as a styled page) as a private page on claude.ai — one per trip, refreshed in place at checkpoints. The page is the view; the markdown file is the source of truth, and `## Sync State` never leaves it. **Publishing uploads the plan and its confirmation numbers to Anthropic's servers, so confirm the first publish for a trip explicitly** — Auto permission mode can approve it with no prompt, so the plugin asks rather than relying on the harness. Record the page URL under the trip's `itinerary_artifact` in the state file. Publishing needs a signed-in paid claude.ai session; when it isn't available, say so once and carry on with the markdown file. For a trip that predates this default (no `itinerary_artifact` recorded), offer the migration **once** and record the answer either way — see `references/itinerary-integration.md` for the disclosure wording, availability conditions, refresh cadence, and sharing rules.
 
 If an itinerary app is connected, offer to export the plan there in addition to the markdown file and the artifact (confirm before exporting).
+
+**Offline pack.** If the trip's state-file entry records an `offline_pack`, regenerate both of its PDFs as part of any confirmed change to bookings, stays, fixed times, or `## Emergency & contacts`, and say in one line to replace the copy on the phone. It's a local file, so it needs no separate confirmation (`references/offline-pack.md` → `## Keeping it current`). Making one the first time happens on request (`/travel-planner:offline`, "a printable itinerary", "something to send my mom") or through the offer in Step 1.
 
 **Enrich the plan with the `activity-discovery` agent.** After the baseline exists, invoke the read-only `activity-discovery` agent: give it the plan file, the traveler's preference signals (interests, pace, party, dietary, accessibility, must-do anchors, budget), destinations, dates, and the Sync State ledger. It skips full-meal dining picks for slots a lodging already includes, tags every candidate's legal access and suppresses places with no legal route or that are closed, and checks hours for the weekday of the visit (see `references/discovery-integration.md`). It returns a categorized set of candidates (Events / Activities / Dining) each tagged with cost, duration, indoor/outdoor, weather sensitivity, opening hours, venue type, and more. Present them to the user via one or more native `AskUserQuestion` (`multiSelect: true`) per `references/discovery-integration.md` — one prompt per category, sub-chunked by day when the list is large. Add the selected items to the plan via **gate 1** (one confirmation per batch). Fixed-date events become anchors; dining picks feed the feasibility meal-time math. Re-runnable on request ("find me more to do in X"). **For a trip already in progress, scope discovery to the remaining days** (or run it only when the user explicitly asks); **skip it for a passed trip** — broad pre-trip enrichment is moot once travel is underway, though the on-request re-run stays available. See `references/discovery-integration.md` for full guidance.
 
@@ -169,7 +172,7 @@ If a task app is connected, import tasks from it — for returning users this in
 - What the user said is already done — exclude anything they've confirmed complete
 - `references/task-checklist.md` — surface genuine gaps only; for post-trip sessions scope to the Follow-up category only
 
-Present gaps grouped by category from `references/task-checklist.md`. Only suggest tasks for things not done in reality AND not yet in the plan. Add confirmed tasks to the plan. If a task app is connected, keep the plan and task app in sync: export plan tasks to the app and import any app tasks not yet in the plan — gates and Sync State recording per `references/sync-protocol.md`.
+Present gaps grouped by category from `references/task-checklist.md`. Only suggest tasks for things not done in reality AND not yet in the plan. When "Share itinerary and emergency contacts" or "Save copies of key documents" comes up for a trip with bookings, mention that the offline pack covers both, unless the state file already records it as made or `declined` (`references/offline-pack.md`). Add confirmed tasks to the plan. If a task app is connected, keep the plan and task app in sync: export plan tasks to the app and import any app tasks not yet in the plan — gates and Sync State recording per `references/sync-protocol.md`.
 
 See `references/task-integration.md` for guidance.
 
@@ -206,7 +209,7 @@ Use the trip type (inferred or confirmed in intake) to scope which checklist ite
 Use who's traveling and pet situation to scope suggestions:
 
 **Solo:**
-- Add: share itinerary with a contact at home, set up a regular check-in schedule with them
+- Add: share itinerary with a contact at home, set up a regular check-in schedule with them. The offline pack's share copy is made for this, and its "For you" notes carry the check-in schedule (`references/offline-pack.md`).
 - Skip: group coordination tasks
 
 **Couple:**

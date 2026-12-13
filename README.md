@@ -44,6 +44,12 @@ Tell it you're running late, or that a stop is closed, and it re-plans the rest 
 
 📄 Your itinerary is published as a **Claude artifact** by default — a live private page on claude.ai you can read in a browser and send to someone at home, refreshed as the plan changes. The markdown plan file underneath stays the source of truth, so the page can never drift into a second, conflicting copy. Worth knowing: publishing uploads your day-by-day plan and booking confirmation numbers to Anthropic's servers, so the plugin asks before the first publish of each trip, and the page stays private to you until *you* choose to share it. It needs a signed-in Pro/Max/Team/Enterprise session; without one, everything still works and the plan stays local. Already have a trip planned? You'll be offered a page once — say no and nothing changes.
 
+📴 For no signal, there's the **offline pack**. Run `/travel-planner:offline`, or say yes when it's offered in the two weeks before you leave. You get two PDFs next to your plan:
+- **Your copy:** emergency contacts (local emergency number, the nearest 24-hour ER for each night, your embassy when abroad, roadside assistance), every booking with its confirmation number, address, phone and check-in times, the day by day, and what's due in person. Save it to your phone and it works in a dead zone.
+- **A share copy for someone at home:** the same trip, where you're staying each night and how to reach those places, with confirmation numbers, booking references, money and door codes removed. The removal is enforced by the generator, not left to chance.
+
+Both are made from the plan and marked with the time they were made. When a booking or a fixed time changes, they're regenerated, and you're reminded to replace the copy on your phone. The plugin never sends or uploads either file; you share the copy yourself. PDFs are printed by the Edge or Chrome already on your computer, with nothing to install. Without one, you get HTML files to print from any browser.
+
 💰 Your trip's money lives in a **standalone spending spreadsheet** with live formulas — budget, trip total, what's left, what's still due at the property, and deposit balances still to be charged, all recalculating the moment you change an amount. It handles **multiple currencies**, converting each booking into your home currency while keeping the original foreign amounts. It opens and recalculates in LibreOffice, Apple Numbers, Google Sheets, or Excel (no proprietary software needed): you edit the amounts and the budget, the totals take care of themselves. Each booking is logged at its full total even when you've only paid a deposit, and it's only marked paid when a receipt or card charge shows it — a "Prepaid" rate label doesn't count. The plan itself keeps just a one-line summary and a pointer to the file, so the numbers live in exactly one place and never drift between copies.
 
 🧾 When you're home, say *"I'm back, let's wrap up my trip"* or run `/travel-planner:wrapup` to close the trip out:
@@ -157,5 +163,6 @@ Or use a slash command for a direct entry point:
 - `/travel-planner:readiness` — what do I still need to prepare and pack?
 - `/travel-planner:scan` — scan email for new confirmations and cancellations
 - `/travel-planner:status` — a quick read-only snapshot of where things stand
+- `/travel-planner:offline` — before you go: a PDF of the trip that works with no signal, plus a share copy without confirmation numbers for someone at home
 - `/travel-planner:today` — during the trip: today's briefing, and a re-plan when the day slips (`tomorrow` for the night-before preview)
 - `/travel-planner:wrapup` — after the trip: actual cost against bookings and budget, refunds and claims still open, and a trip summary

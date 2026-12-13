@@ -1,5 +1,89 @@
 # Roadmap
 
+## Offline pack (printable itinerary + share copy) — ✅ implemented (2026-12-12, v1.11.0)
+
+Backlog #2, the last open top pick. Since v1.4.0 the itinerary artifact has covered sharing *online*. What was missing was a copy that works with no signal. The maintainer made one by hand for California on Sep 11 (`California_Road_Trip_Confirmations.pdf`): a Dates · What · Confirmation · Details table plus a "Good to know" block. It had two gaps:
+- most stays had no address or phone;
+- there were no emergency contacts.
+
+Nothing existed that was safe to send a contact at home.
+
+**Decisions.**
+- **Two PDFs from one payload** (`/travel-planner:offline`), saved next to the plan:
+  - the **traveler copy**: contacts, bookings with confirmation numbers, day by day, good to know;
+  - the **share copy**: no confirmation numbers, references, money, access codes or private notes.
+- **The pack is a view of the plan.** Gaps are filled into the plan first, under one gate-1 confirmation:
+  - a new `## Emergency & contacts` section, from `trip-readiness` in a new `emergency` mode: local numbers, the nearest 24-hour ER per overnight base, embassy when abroad, roadside and insurer lines;
+  - addresses, phones and check-in times for stays, in the Bookings Item cell, from `lodging-intel`'s new `contact` fields.
+- **Redaction is enforced in code (`generate_offline_pack.py`).** The model is never trusted with it:
+  - The share copy is built from a whitelist of fields.
+  - Every confirmation, reference and access string is masked wherever else it appears ("(in traveler copy)").
+  - A final scan refuses to write a share copy that still contains one.
+  - Fields named for passports, IDs, cards, banks or birth dates are refused, and so are strings that look like card numbers (Luhn).
+- **No new dependency.**
+  - Stdlib HTML, printed to PDF by a headless Chromium-family browser (Edge, Chrome, Chromium or Brave) with a throwaway profile.
+  - With no browser, the HTML files are kept to print by hand.
+  - ReportLab (which made the hand PDF) isn't installed here and would have been a new dependency.
+- **Money:** only amounts due in person, as a labeled snapshot. This is the one narrow exception to "no money in deliverables". No task list.
+- **Freshness:**
+  - The pack is offered once per trip, within 14 days of departure, and recorded as `offline_pack` in the state file (`declined` sticks).
+  - Once made, it's regenerated with any confirmed change to bookings, stays, fixed times or emergency contacts, plus a one-line reminder to replace the phone copy.
+- **The plugin never sends, uploads or shares either file.**
+
+**Files.**
+- New: `commands/offline.md`, `references/offline-pack.md`, `references/generate_offline_pack.py`.
+- Changed:
+  - `agents/trip-readiness.md` (emergency mode);
+  - `agents/lodging-intel.md` (contact);
+  - `itinerary-integration.md` (the Emergency & contacts format, contact details in Bookings, the pack section, the share-copy note under Sharing, the money exception, regeneration under Updating);
+  - `SKILL.md` (description triggers, the Step 1 offer, Step 2 regeneration, Step 6, solo travelers);
+  - `sync-protocol.md` (`offline_pack`);
+  - `task-checklist.md`;
+  - `README.md`, `plugin.json`.
+
+**Tests (2026-12-12, on this machine: Edge, Python 3.13).**
+- **`--demo`:** both PDFs printed. The demo's confirmation number planted in a day line came out masked in the share copy.
+- **California payload,** built by hand from the plan's own words (12 bookings, 11 days):
+  - the traveler copy has 4 pages and the share copy 4;
+  - an independent grep of the share HTML finds none of the 20 strings: confirmation numbers, trip IDs, amounts due, points, and the registration-card note;
+  - the traveler copy has all of them.
+- **Planted strings** (a confirmation in a day line, trip IDs in share notes) were masked, 3 of 3.
+- **Refusals:** `passport_number` and a Luhn-valid test card in a note both exited 4. A 16-digit Luhn-valid number that *is* a booking's confirmation number is allowed, and masked in the share copy.
+- **The backstop** (`_leak_check`) flags a secret in text and inside an href.
+- **`--html-only`** keeps both HTML files.
+
+**End-to-end run 1** (headless `claude -p --plugin-dir` on a sandbox copy of the California folder, with confirmations auto-approved; 5.3 min):
+- **Agents:**
+  - `trip-readiness` (`mode: emergency`) returned 911, the nearest care for all 8 bases, Budget roadside and the Chase benefits line.
+    - Where the nearest place is a clinic, it says so: Yosemite and Big Sur list a clinic plus the nearest 24-hour ER, about 1 hour and 50 minutes away respectively.
+    - Curry Medical Center got no phone rather than a guessed one.
+  - `lodging-intel` (one batched call) filled the address, phone and check-in/out for the 7 stays that lacked them. Where Ocean Suites' times weren't found, it says so.
+- **Plan writes:** 8 edits, all additions. `## Emergency & contacts` was placed right after the header, and the contact details went into each stay's line. Nothing existing was changed.
+- **PDFs:**
+  - Both were written next to the plan as `california-road-trip-offline.pdf` (6 pages) and `-share.pdf` (5 pages).
+  - The generator masked 0 strings: the model had kept confirmation numbers out of day lines on its own.
+  - None of the 20 secret strings is in the share copy.
+- **Findings, fixed in the spec:**
+  - The massage's price list was in `detail`, a field the share copy keeps. Now: money belongs in `notes`, which the share copy drops.
+  - Day lines were split at every arrow ("~7:30 AM Depart" / "US-395 N"), and a route tip landed between stops. Now: split at the stops, and put notes after them.
+  - The car booking came after all the stays. Now: sort by start date.
+- **Harness note:** writing `offline_pack` to `.claude/travel-planner.local.md` was refused. Headless `acceptEdits` treats `.claude/` as protected. In an interactive session that write is an ordinary permission prompt.
+
+**End-to-end run 2** (the plan already filled by run 1; 5.9 min):
+- **No agents ran** and the plan wasn't changed. The existing `## Emergency & contacts` section and stay contacts were used as they were.
+- **The three spec fixes held:**
+  - `detail` held only room or flight facts ("not booked yet" for the massage). No money appeared in a field the share copy keeps.
+  - The car was listed on its pickup day.
+  - Stops kept their roads ("Depart ~7:30 AM via US-395 N to Mono Lake…"), with route and refuel notes after the stops.
+- **Printing failed** and only HTML was written. The child session ran the generator through its PowerShell tool, and Edge didn't produce a PDF there. Run 1 printed through Bash, and the same payload printed fine when run directly.
+  - Fixed: the warning now gives the reason (exit code and the browser's last error line, a timeout, or a failed start).
+  - The spec now says to retry once through the other shell, then fall back to Print → Save as PDF.
+  - Checked with a stand-in "browser" that fails: both copies were kept as HTML with the reason in the warning.
+
+**Open.**
+- **Uploading the traveler copy to a connected cloud drive** (Google Drive), so it lands on the phone without a manual step. That would be a new capability category plus a gate-2 write of confirmation numbers to a third party. Not in this release.
+- **Old plans keep stay contacts in prose.** For example, California's Safari Motor Inn row has its address inside a bullet. The pack reads them, but a plan in the old bullet-list format still benefits from the table conversion.
+
 ## Trip savings: travel category first — ✅ implemented (2026-12-05, v1.10.1)
 
 Raised by the maintainer while setting up the v1.10.0 replays: the traveler's own **travel budget category** (Monarch's "Travel & Vacation") is where trip money is usually set aside, so it should come before a savings goal.
@@ -391,7 +475,7 @@ The itinerary is now published as a **Claude artifact by default** — a live pr
 
 **Files.** `SKILL.md` (Step 1 returning-user, Step 2), `itinerary-integration.md` (new `## The itinerary artifact` section; artifact named in both deliverables rules; re-render folded into `## Updating`), `sync-protocol.md` (`itinerary_artifact` state-file field + its three states), `hooks/hooks.json` (rendering an artifact is explicitly not a connector write), `README.md`, `commands/plan.md`, `commands/status.md` (read-only: no render, no offer).
 
-**Relation to backlog #2.** This substantially covers *Shareable / printable itinerary export*: artifacts are private until shared and shareable from the page header, which is exactly the "share the itinerary with a contact at home" case the backlog item was written for. Still open: the **offline pack** — an artifact is a hosted page, so it is precisely the wrong medium for the traveler who has no connectivity, which is the remaining half of that item and now the more interesting half.
+**Relation to backlog #2.** This substantially covers *Shareable / printable itinerary export*: artifacts are private until shared and shareable from the page header, which is exactly the "share the itinerary with a contact at home" case the backlog item was written for. Still open: the **offline pack** — an artifact is a hosted page, so it is precisely the wrong medium for the traveler who has no connectivity, which is the remaining half of that item and now the more interesting half. *(Closed in v1.11.0 by the offline pack.)*
 
 **Tested (2026-09-21).** Plugin loads clean under `claude --plugin-dir` on CLI 2.1.250 — all 8 commands, the skill, and all 4 agents register; hook JSON valid. The publish path itself is **not** verifiable from an API-key session (no Artifact tool is exposed without a `/login` claude.ai session), so the availability fallback is exercised but the happy path is not. Worth one signed-in run before relying on it.
 
@@ -761,7 +845,7 @@ Ideas worth considering next. Curated to fit the existing architecture — nothi
 ### Top picks — build on existing pieces, no new connector
 
 1. ✅ *Implemented in v1.8.0, see the top of this file.* **In-trip daily briefing (`/today`)** — *highest-value gap.* The workflow detects an in-progress trip but does little with it. A daily briefing assembles today's plan, the local forecast (WebSearch), today's reservations + hard deadlines, what's "due in person" (from the spending file), and anything time-sensitive — plus light re-planning when something slips. All inputs already exist (plan, spending file, feasibility logic, WebSearch, scheduled-task capability for a morning push). Turns the thin "trip in progress" branch into a real mode; pairs with a `/today` command.
-2. **Shareable / printable itinerary export (+ offline pack)** — *partially addressed in v1.4.0: the itinerary now renders as a Claude artifact by default, so there is something to look at and share. The printable/PDF file and the offline pack remain open.* Solo travelers are told to "share the itinerary with a contact at home." Generate a read-only itinerary (clean PDF/doc) using the same "generated, labeled, never-hand-edited" principle as the spending CSV. Extend to an **offline pack**: itinerary + key confirmations + emergency/embassy info bundled for offline use (connectivity is already a readiness category).
+2. ✅ *Implemented in v1.11.0 (`/travel-planner:offline`), see the top of this file.* **Shareable / printable itinerary export (+ offline pack)** — *partially addressed in v1.4.0: the itinerary now renders as a Claude artifact by default, so there is something to look at and share. The printable/PDF file and the offline pack remain open.* Solo travelers are told to "share the itinerary with a contact at home." Generate a read-only itinerary (clean PDF/doc) using the same "generated, labeled, never-hand-edited" principle as the spending CSV. Extend to an **offline pack**: itinerary + key confirmations + emergency/embassy info bundled for offline use (connectivity is already a readiness category).
 3. ✅ *Implemented in v1.9.0, see the top of this file.* **Post-trip wrap-up / expense reconciliation** — the Follow-up step is thin. Reconcile the spending file's actuals vs. budget, surface insurance-claim windows (partially there), prompt for receipts, and produce a short trip summary. Closes the trip lifecycle; builds on the spending file + Follow-up checklist.
 
 ### Worth considering — medium value, cheap

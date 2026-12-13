@@ -46,8 +46,8 @@ Use this as a reference when auditing trip tasks. Map existing tasks against the
 - Check vaccination or health entry requirements
 - Notify bank/credit card of travel dates and destinations
 - Obtain local currency or confirm card acceptance
-- Save copies of key documents (passport, insurance, reservations)
-- Share itinerary and emergency contacts with someone at home
+- Save copies of key documents (passport, insurance, reservations). The offline pack covers the reservations side (`offline-pack.md`). Passport and ID copies stay the traveler's own; the pack never holds them.
+- Share itinerary and emergency contacts with someone at home. The offline pack's share copy is made for this.
 
 **Pets (if traveling with pets):**
 - Verify pet-friendly lodging and transport policy; obtain health certificate and vaccination records; locate nearest vet at destination

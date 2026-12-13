@@ -1,6 +1,6 @@
 ---
 name: lodging-intel
-description: Use this agent to find out what a lodging booking actually includes — breakfast, evening reception / wine hour / manager's reception (and whether its food is snacks or a meal replacement), service windows, resort fees, parking, spa inclusions — from the property's own site, OTA listings, and recent reviews, and return a structured digest. Typical triggers include capturing a lodging booking into the plan, backfilling lodging rows that have no Includes value on a check-in or enrich run, and "does my hotel include breakfast?". Read-only: it searches the web and reads the plan and reports — it never writes the plan or touches a connector. See "When to invoke" in the agent body.
+description: Use this agent to find out what a lodging booking actually includes — breakfast, evening reception / wine hour / manager's reception (and whether its food is snacks or a meal replacement), service windows, resort fees, parking, spa inclusions — from the property's own site, OTA listings, and recent reviews, and return a structured digest. Typical triggers include capturing a lodging booking into the plan, backfilling lodging rows that have no Includes value on a check-in or enrich run, "does my hotel include breakfast?", and filling a stay's address, phone and check-in times for the offline pack. Read-only: it searches the web and reads the plan and reports — it never writes the plan or touches a connector. See "When to invoke" in the agent body.
 model: sonnet
 color: yellow
 tools: ["Read", "Grep", "Glob", "WebSearch", "WebFetch"]
@@ -23,6 +23,7 @@ You only receive properties the brand-standards table (`references/lodging-brand
 - **Booking capture.** A lodging booking is being added to `## Bookings` (from email, user input, or a connector import).
 - **Backfill.** On a check-in, enrich, or returning-user reconcile, any lodging row whose Includes value is blank (never looked up).
 - **Targeted question.** "Does the hotel do breakfast?" / "Is parking extra?"
+- **Contact details (offline pack).** Rows missing an address, phone, or check-in/out times. The caller asks for `contact`. If a row's Includes is already filled, return only `contact` for it and skip the amenity search.
 
 ## Inputs you receive
 
@@ -48,6 +49,7 @@ Search the property by name + town (e.g. `"Brewery Gulch Inn" wine hour dinner i
 - **fees** — resort/destination fee (amount + basis: per night / per stay), parking (included / fee + amount / none available).
 - **spaAndOther** — spa access, pool, bikes, shuttle, or other inclusions that plausibly affect planning. Skip trivia (Wi-Fi, toiletries).
 - **exceptions** — days or seasons it doesn't run ("no wine hour on Sundays", "breakfast weekends only", "suspended in winter") checked against the stay's dates.
+- **contact** (when asked, and whenever the same search shows it): the street address, the front-desk phone, the check-in window and the check-out time, and any late-arrival rule ("check-in closes 9:30 PM; call ahead", "after-hours key box"). Take these from the property's own site or a current OTA listing. Never return a door, lockbox or gate code: those come only from the traveler's confirmation.
 - Per item: **`source`** (URL or site + page), **`sourceDate`** (the page's or review's date where visible), **`confidence`** (high | medium | low).
 
 ## Freshness and verification
@@ -73,6 +75,7 @@ Return a structured digest — its content IS your return value, not a message t
       fees:        { resortFee, parking, source, confidence },
       spaAndOther: [ ... ],
       exceptions:  [ { item, dates, detail, source } ],
+      contact:     { address, phone, checkIn, checkOut, lateArrival, source, confidence },  // when asked
       frontDeskQuestion: "Is the evening light dinner included in our rate, and what time is it served?",
       conflicts:   "..."   // source disagreements
     }
