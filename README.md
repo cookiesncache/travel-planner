@@ -93,6 +93,22 @@ This is used read-only, after the trip, to see what each booking was actually ch
 
 ---
 
+## 🤝 Keep a trip in Claude Duet
+
+If you use [Claude Duet](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet), you can plan a trip in one of its channels and keep the plan file there. Add the plugin to your Claude account first (see **How to install**).
+
+1. Use one channel for your trips, such as "Travel".
+2. Ask Duet to save the plan in a folder there: *"Plan my Coast Road Trip and save the plan in a travel-plans folder."*
+3. When you come back, name the trip: *"Open the Coast Road Trip plan and move dinner to 8 pm."*
+4. To see the file yourself, ask for it: *"Send me the current plan."* Duet attaches a copy. **That copy doesn't update,** so ask for a fresh one after a change.
+
+Worth knowing:
+- **This is lightly tested.** In one test with a short made-up plan, the file was still there the next day, an edit was saved, and the feasibility check ran. A full trip, the spending spreadsheet and the offline pack haven't been tried in Duet yet.
+- So far, an attachment is the only way we've found to open the file.
+- Duet keeps the file on its computer in the cloud, not on yours. We haven't found a stated limit on how long files are kept, and deleting your Duet data may remove them. Save your own copy before you travel.
+
+---
+
 ## ⚙️ Settings
 
 Set a few defaults once and you won't have to repeat them on every trip. **Installing doesn't ask for them.** To set them in Claude Code, run:
