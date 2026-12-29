@@ -8,7 +8,7 @@ Everything it needs is already in the plan, the spending file, and the feasibili
 
 - **Trip.** Use the trip the arguments name. Otherwise use the trip whose dates contain the briefing day, preferring one with `status: in-trip`. Otherwise use `active_trip`. **Dates decide whether a trip is in progress; `status` is only bookkeeping.**
 - **Day.** Use today in the trip's **local time**, meaning where the plan puts the traveler that day, not the machine's clock. A time-zone change or a red-eye can put "today" on a different plan day than the laptop thinks. `tomorrow` or an explicit date briefs that day instead, which is the night-before preview.
-- **Day numbering** runs over the trip's dates as the plan header states them. It does not count pre-trip days the plan also lists, such as a wedding or a night near the airport before the trip proper.
+- **Day numbering** runs over the trip's dates as the plan header states them. It does not count pre-trip days the plan also lists, such as a night near the airport before the trip proper.
 - **Trip not in progress:**
   - **Starts within 7 days:** brief day 1 as a preview, headed with the countdown. Give a forecast only if the date is within forecast range.
   - **Further out:** say so in one line and point to `/travel-planner:status`.
@@ -21,13 +21,13 @@ Keep this order. Leave out any section that is empty. The brief is read on a pho
 
 **Expected but not in the plan.** When a field the brief needs isn't recorded, such as a check-out time, a check-in window or a phone number, write *not in plan*. Don't guess it. Spend a search on it only when something today depends on it, for example a late arrival against a check-in cutoff.
 
-1. **Header.** For example: `Day 7 of 9 · Sat Sep 26 · Arcata → Mendocino`. Name where they wake up and where they sleep tonight.
+1. **Header.** For example: `Day 7 of 9 · Thu Jun 18 · Cedar Cove → Port Haven`. Name where they wake up and where they sleep tonight.
 2. **Fixed today.** List the day's hard points in clock order: lodging check-out, timed reservations, tour starts, check-in cutoffs, rental pickup or return, and flights. Put the confirmation number from `## Bookings` on each item that has one.
    - **Still to book.** A booking still marked as a placeholder or "call to book" whose slot is today goes here, with the phone number.
-   - **Fee and cancellation windows.** Check every window the plan records (short-notice fee, free cancellation, deposit cutoff) against the briefing time, and say when one has already passed or will pass today. For example: *"You're inside 24 hours, so booking now adds the $25 short-notice fee."*
+   - **Fee and cancellation windows.** Check every window the plan records (short-notice fee, free cancellation, deposit cutoff) against the briefing time, and say when one has already passed or will pass today. For example: *"You're inside 24 hours, so booking now adds the $15 short-notice fee."*
 3. **The day.** List the stops in driving order, carrying over the plan's backtrack notes (`+X min round trip`) and cut-if-late markers.
    - When the day has a hard deadline, build the meal-inclusive timeline (`feasibility-integration.md` → `## Hard deadlines`, `## Meals`).
-   - Then give the **latest leave time** that still makes the deadline: *"Leave by 11:30 to make the 7 PM table; Navarro is the first thing to drop if you're late."*
+   - Then give the **latest leave time** that still makes the deadline: *"Leave by 11 to make the 6:30 PM table; the lighthouse is the first thing to drop if you're late."*
    - Use the plan's own leave-by note when it has one. Otherwise estimate the drive times with cited searches from the search budget below, and say the time is an estimate.
 4. **Included meals.** List any included meal tonight and tomorrow morning, with its window. If the value still carries `[likely included — confirm at check-in]`, give the question to ask the front desk.
    - If a dining item today falls on a meal the lodging includes, raise `included-meal-overlap`. This is plan-local, with no search needed (`feasibility-integration.md` → `### Included lodging meals`).
@@ -40,7 +40,7 @@ Keep this order. Leave out any section that is empty. The brief is read on a pho
    - Name any outdoor or weather-sensitive stop at risk, with a concrete swap: an indoor alternative, or a better-forecast day it could move to.
    - Give the sunset time when the day has a sunset stop, a scenic drive near dusk, or a reservation near sunset.
    - **A reservation or drive within about 30 minutes of sunset** on a scenic or coastal day is a `sunset-conflict`. Say so in one line, and offer the fix (viewpoint at sunset, dinner after) as a re-plan option. Nothing is written unless the traveler picks it.
-6. **Check before you go.** Report the current status with its date, using discovery's weekday-hours and closure-recency rules (`discovery-integration.md`). For example: *"Hwy 1 at Julia Pfeiffer Burns: still closed as of Sep 25 (Caltrans QuickMap) — McWay is out; Pfeiffer Big Sur SP is open."* Check, in this priority order:
+6. **Check before you go.** Report the current status with its date, using discovery's weekday-hours and closure-recency rules (`discovery-integration.md`). For example: *"Coast road north of Port Haven: still closed as of Jun 17 (state road map), so the lighthouse is out; the harbor museum is open."* Check, in this priority order:
    1. any open warning the plan carries for today's or tomorrow morning's route, such as a road or fire closure, a pass that may close, or a gate;
    2. a stop whose closing time the day's timeline depends on;
    3. other stops whose hours for **this weekday** aren't in the plan, or that the plan marks "call to confirm" or "hours not posted".
@@ -56,7 +56,7 @@ Keep this order. Leave out any section that is empty. The brief is read on a pho
    2. tasks that tomorrow depends on, which also go in "do tonight" below;
    3. everything else.
 
-   For example: *"Check in for JetBlue B6 616 — opens 24 h before."* If a task app is connected, read it for status, read-only.
+   For example: *"Check in for JAL 123: opens 24 h before."* If a task app is connected, read it for status, read-only.
 9. **Tonight and tomorrow.**
    - Tonight: the lodging check-in window and address.
    - Tomorrow: the first commitment and the leave time it implies.
@@ -106,7 +106,7 @@ When a scheduled-task capability is available (`reminder-integration.md`), **off
 - **Time and zone.** Default to 7:00 AM **at the destination**, and confirm the zone. A schedule set in home time fires at the wrong hour on the road.
 - **Confirm before creating.** Use `AskUserQuestion` to name the time, the dates it runs, and what it does, and create it only on a yes. It's a write outside the plan, so it gets the same explicitness as gate 2.
 - **End date.** Bound the schedule to the trip's dates where the capability allows. Otherwise tell the user how to stop it, and have the last day's brief remind them.
-- **Record the answer** on the trip's state-file entry: `daily_briefing: "07:00 HST, Oct 3–10"` or `daily_briefing: declined`. Never re-offer after `declined`. Like scheduled-task reminders it isn't a connector, so it gets no `## Sync State` row.
+- **Record the answer** on the trip's state-file entry: `daily_briefing: "07:00 JST, Sep 12–20"` or `daily_briefing: declined`. Never re-offer after `declined`. Like scheduled-task reminders it isn't a connector, so it gets no `## Sync State` row.
 - **A scheduled run has no one to answer.** It produces the brief and stops:
   - no `AskUserQuestion`;
   - no re-planning;

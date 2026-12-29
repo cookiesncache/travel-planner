@@ -15,8 +15,8 @@ Mixed-currency model (convert-to-home):
 Totals, not deposits (v1.6.0):
   Total is the BOOKING TOTAL, never the deposit. A deposit-paid booking keeps
   its total in Total and the deposit in Deposit; the balance still owed is a
-  formula. Logging a $232.56 deposit as the cost of a $465.12 stay understated
-  the trip by half and made the second installment look like a double charge.
+  formula. Logging a $240 deposit as the cost of a $480 stay understates the
+  trip and makes the second installment look like a double charge.
 
 Payment status is evidence-based (see email-integration.md):
   paid in full | deposit paid | pay at property | points | unknown
@@ -60,7 +60,7 @@ Usage:
   python generate_spending_xlsx.py bookings.json tokyo-spending.xlsx
   # bookings.json: {"budget": 3000, "home_currency": "USD", "bookings": [
   #   {"id":"tyo-bk1","item":"Tokyo flight","conf":"ABC123","pay":"paid in full",
-  #    "currency":"USD","amount":450,"rate":1,"charge":"2026-06-05 450.00"},
+  #    "currency":"USD","amount":450,"rate":1,"charge":"2026-06-02 450.00"},
   #   {"id":"tyo-bk2","item":"Hotel Shinjuku","conf":"XYZ789","pay":"deposit paid",
   #    "currency":"JPY","amount":90000,"deposit":30000,"balance_due_date":"2026-09-01",
   #    "rate":0.0067}, ... ],
@@ -405,7 +405,7 @@ def generate_spending_xlsx(bookings, budget=None, home_currency="USD",
               currency, amount (the native BOOKING TOTAL; None/blank =>
               unknown => excluded), deposit, balance_due (used to derive the
               deposit when only the balance is stated), balance_due_date,
-              charge (a verified charge, e.g. "2026-06-05 556.50"), rate (FX to
+              charge (a verified charge, e.g. "2026-03-14 180.00"), rate (FX to
               home; defaults to 1.0 for home-currency rows).
     budget:   trip budget in the home currency, or None.
     home_currency: the currency totals roll up to.
@@ -596,15 +596,15 @@ def _demo():
         {"id": "tyo-bk4", "item": "Day tour (price TBC)", "conf": "TBC002",
          "pay": "unknown", "currency": "EUR", "amount": None},
         {"id": "tyo-bk5", "item": "Ryokan Hakone (1 night)", "conf": "GHI012",
-         "pay": "deposit paid", "currency": "USD", "amount": 465.12, "deposit": 232.56,
+         "pay": "deposit paid", "currency": "USD", "amount": 480, "deposit": 240,
          "balance_due_date": "2026-09-10"},
     ]
     actuals = [
         {"date": "2026-06-02", "merchant": "JAL", "amount": 450, "bucket": "Flights",
          "booking_id": "tyo-bk1", "phase": "Pre-trip", "source": "demo"},
-        {"date": "2026-06-04", "merchant": "Ryokan Hakone deposit", "amount": 232.56,
+        {"date": "2026-06-08", "merchant": "Ryokan Hakone deposit", "amount": 240,
          "bucket": "Lodging", "booking_id": "tyo-bk5", "phase": "Pre-trip", "source": "demo"},
-        {"date": "2026-09-10", "merchant": "Ryokan Hakone balance", "amount": 232.56,
+        {"date": "2026-09-10", "merchant": "Ryokan Hakone balance", "amount": 240,
          "bucket": "Lodging", "booking_id": "tyo-bk5", "phase": "Trip", "source": "demo"},
         {"date": "2026-09-14", "merchant": "Hotel Shinjuku", "amount": 612.40,
          "bucket": "Lodging", "booking_id": "tyo-bk2", "phase": "Trip", "source": "demo",
@@ -617,13 +617,13 @@ def _demo():
     out = generate_spending_xlsx(bookings, budget=3000, home_currency="USD",
                                  out_path="demo-spending.xlsx", actuals=actuals)
     print("wrote %s" % os.path.abspath(out))
-    print("Expected after recalc (home USD): Trip total 1518.12, Remaining 1481.88, "
-          "Still due at property 603.00, Balance still to be charged 232.56, "
+    print("Expected after recalc (home USD): Trip total 1533.00, Remaining 1467.00, "
+          "Still due at property 603.00, Balance still to be charged 240.00, "
           "Payment status unknown 1; 2 amounts pending (1 points, 1 unpriced).")
-    print("Actuals: charged 1582.32 (Lodging 1077.52, Flights 450, Food 21.30, "
+    print("Actuals: charged 1597.20 (Lodging 1092.40, Flights 450, Food 21.30, "
           "Transport 33.50); booked-not-in-transactions 0 (the two unseen bookings "
-          "have no home total); trip cost 1582.32; beyond bookings 64.20; under budget "
-          "1417.68; Shinjuku charged 9.40 over its total.")
+          "have no home total); trip cost 1597.20; beyond bookings 64.20; under budget "
+          "1402.80; Shinjuku charged 9.40 over its total.")
 
 
 def main(argv):

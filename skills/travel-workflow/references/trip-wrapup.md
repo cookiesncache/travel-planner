@@ -23,15 +23,15 @@ It runs from `/travel-planner:wrapup`, from a check-in on a trip whose dates hav
 **The budget is the spending file's Trip budget.** If the plan's header or `## Spending` line shows a different figure, say so once, use the file's, and correct the plan's line in the part 1 write.
 
 **Run the read-only `spend-reconciler` agent. Always use the agent; the main thread never reads the finance app or the statement itself.** Two reasons:
-- **Privacy.** The agent sees every transaction in the window and hands back only the trip's. Read in the main thread, a rent payment or a Venmo to a friend lands in the conversation.
+- **Privacy.** The agent sees every transaction in the window and hands back only the trip's. Read in the main thread, a rent payment or a transfer to a friend lands in the conversation.
 - **Coverage.** The agent searches each booking by vendor back to the date it was paid, often months before the trip. A date sweep over the trip finds only the extras.
 
 Give it the plan, the spending file, the home currency, the trip dates, the Trip budget and the source. Then present its digest on about one screen:
 
-- **Headline.** *"The trip cost $4,959 against a $4,153 budget ($806 over): $3,044 booked, $1,915 beyond the bookings."* Then the biggest buckets in one line.
+- **Headline.** *"The trip cost $3,420 against a $3,000 budget ($420 over): $2,180 booked, $1,240 beyond the bookings."* Then the biggest buckets in one line.
   - The trip cost is the charges found plus any booking with no charge in the source, counted at its booked total. That second group covers bookings paid on points, on another card, or by a companion.
   - Name how many bookings were counted that way, so the figure isn't read as fully observed.
-- **Bookings that need a look.** List each booking that `differs`, is `not found`, is a `duplicate?`, or is `partial`, with both figures and the visible reason. Example: *"AC Hotel Irvine: charged $416.54 against $209 booked. The charge covers both nights; $209 was your share."* Say "no reason visible" when there isn't one.
+- **Bookings that need a look.** List each booking that `differs`, is `not found`, is a `duplicate?`, or is `partial`, with both figures and the visible reason. Example: *"Example Harbor Inn: charged $300 against $150 booked. The charge covers both of you; $150 was your share."* Say "no reason visible" when there isn't one.
 - **Money still expected.** List each refund or balance that hasn't posted, with what was promised and when.
 - **Can't tell.** Put the `needsReview` items in one `AskUserQuestion` (`multiSelect: true`): *"Which of these were part of the trip?"*
 
@@ -41,14 +41,14 @@ Give it the plan, the spending file, the home currency, the trip dates, the Trip
 
 - **Actuals.** Pass every booking charge (with its Booking ID), refund, road-spend row, and accepted review item to `generate_spending_xlsx.py` as `actuals` (see `spending-integration.md` → `## Actuals`). Rows merge by key.
   - **A Booking ID goes only on a complete set of a booking's charges:** the base charge (the total, or deposit plus balance) and any extras.
-  - **If the base charge wasn't found,** log that booking's extras (a drop-off fee, incidentals) **without** a Booking ID, noted *"extra on crt-bk11; base charge not in the source"*. The sheet then counts the booking at its booked total, and its Charged vs total column doesn't report a shortfall that isn't real.
+  - **If the base charge wasn't found,** log that booking's extras (a drop-off fee, incidentals) **without** a Booking ID, noted *"extra on cst-bk4; base charge not in the source"*. The sheet then counts the booking at its booked total, and its Charged vs total column doesn't report a shortfall that isn't real.
 - **Payment status.** Settle each status the evidence supports:
   - `unknown` becomes `paid in full` when the net charges match the booking's Total, with the date and amount in Charge verified.
   - `deposit paid` becomes `paid in full` once the balance has posted.
 
   The evidence rules in `spending-integration.md` still apply.
 - **A booking charged a different amount keeps its booked Total.** The gap shows in the Spending sheet's *Charged vs total* column. Only the traveler can say the booking itself changed, for example an extra night. That is a user-directed booking update, not a reconciliation fix.
-- **The `## Spending` line** is refreshed with actuals: *"Trip cost **$4,959** of **$4,153** budget ($806 over) · $3,044 booked + $1,915 beyond the bookings. Breakdown: `california-road-trip-spending.xlsx` (Actuals sheet)."*
+- **The `## Spending` line** is refreshed with actuals: *"Trip cost **$3,420** of **$3,000** budget ($420 over) · $2,180 booked + $1,240 beyond the bookings. Breakdown: `coast-road-trip-spending.xlsx` (Actuals sheet)."*
 
 The agent never edits the finance app, and neither does the main thread. Recategorizing or splitting transactions there is the traveler's job.
 
@@ -56,7 +56,7 @@ The agent never edits the finance app, and neither does the main thread. Recateg
 
 Turn what's still open into Follow-up tasks with due dates. Then run **Steps 6 and 7 scoped to the Follow-up checklist**: gap-check against `task-checklist.md`, export tasks, and set reminders (gate 2).
 
-- **A refund still expected.** Example: *"Check the $84.50 Budget refund posted"*. It's due 10 business days after the promised date, or 14 days after return if no date was given.
+- **A refund still expected.** Example: *"Check the $60 rental car refund posted"*. It's due 10 business days after the promised date, or 14 days after return if no date was given.
 - **An unexplained difference, or a `duplicate?`.** Example: *"Query the $X charge from [vendor]"*. Most US credit cards allow about 60 days from the statement date to dispute a charge, so the task is due well inside that. Tell the traveler to check their issuer's terms. The plugin never files a dispute.
   - **If the charge posted more than about 50 days ago,** the window may already be closing or closed. Say so plainly, and frame the task as asking the vendor directly, which works with no deadline. Note that a card dispute may no longer be possible.
 - **Insurance or trip-protection claims.** These apply when the plan records travel insurance or a card's trip protection, and the trip had an event that looks covered: a cancelled or delayed flight, a lost or delayed bag, a closure that forfeited a prepaid booking, or a medical visit. For each one, name:
@@ -90,12 +90,12 @@ Ask once, optionally: *"Anything you want to remember from this trip — a highl
 ```markdown
 ## Trip summary
 
-**Sep 20–28, 2026 · 9 days · 8 nights in 7 places · solo · SNA → SFO by car**
+**Jun 12–20, 2026 · 9 days · 8 nights in 5 places · 2 travelers · round trip by rental car**
 
-- **Cost:** $4,959 against a $4,153 budget ($806 over) — $3,044 booked, $1,915 beyond the bookings. Biggest: lodging $2,291, car $814, food $766, fuel $455. Breakdown: `california-road-trip-spending.xlsx` (Actuals sheet).
-- **Cut along the way:** 3 — 2 for `time`, 1 `interest`. Pace for next time: max 4 planned stops a day (saved).
-- **Worth remembering:** a "Room Only" rate at Brewery Gulch Inn still included dinner — ask at every inn. Curry Village charges in two installments; the second isn't a double charge.
-- **Still open:** $84.50 Budget refund (check by Oct 14).
+- **Cost:** $3,420 against a $3,000 budget ($420 over) — $2,180 booked, $1,240 beyond the bookings. Biggest: lodging $1,640, food $690, car $540, fuel $210. Breakdown: `coast-road-trip-spending.xlsx` (Actuals sheet).
+- **Cut along the way:** 4 — 3 for `time`, 1 `closed`. Pace for next time: max 4 planned stops a day (saved).
+- **Worth remembering:** a "Room Only" rate at Example Harbor Inn still included dinner — ask at every inn. The park lodge charges in two installments; the second isn't a double charge.
+- **Still open:** $60 rental car refund (check by Jul 4).
 ```
 
 - **Facts only, from the trip's own record:** the plan, the reconciliation, the Cut log, and the check-ins. "Worth remembering" holds lessons that would change the next trip, plus the traveler's own words if they gave any. **Never invent a highlight.**
@@ -107,7 +107,7 @@ Ask once, optionally: *"Anything you want to remember from this trip — a highl
 - Set the trip's `status: done` in the state file. Open Follow-up tasks don't block this; they live in the task app or the plan.
 - If the trip has a linked `trip_savings` source (or a legacy `savings_goal`), say in one line that they can adjust the travel category's plan or close the goal in their finance app. The plugin never changes either (see `finance-checks.md`).
 - Refresh the itinerary artifact so the page shows the summary. The first-publish approval already covers a refresh.
-- Say what's left in one line, e.g. *"Closed. One thing still open: the Budget refund — task due Oct 14."*
+- Say what's left in one line, e.g. *"Closed. One thing still open: the rental car refund — task due Jul 4."*
 
 ## What it writes
 

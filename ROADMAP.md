@@ -1,8 +1,10 @@
 # Roadmap
 
+> This repo is public. Examples here and in the plugin's files are made up, and results from real trips are described without names, places, dates or amounts. Keep it that way: the expected figures for a replay stay with the maintainer's private trip files.
+
 ## Offline pack (printable itinerary + share copy) — ✅ implemented (2026-12-12, v1.11.0)
 
-Backlog #2, the last open top pick. Since v1.4.0 the itinerary artifact has covered sharing *online*. What was missing was a copy that works with no signal. The maintainer made one by hand for California on Sep 11 (`California_Road_Trip_Confirmations.pdf`): a Dates · What · Confirmation · Details table plus a "Good to know" block. It had two gaps:
+Backlog #2, the last open top pick. Since v1.4.0 the itinerary artifact has covered sharing *online*. What was missing was a copy that works with no signal. A hand-made one from an earlier trip (a Dates · What · Confirmation · Details table plus a "Good to know" block) had two gaps:
 - most stays had no address or phone;
 - there were no emergency contacts.
 
@@ -43,38 +45,38 @@ Nothing existed that was safe to send a contact at home.
 
 **Tests (2026-12-12, on this machine: Edge, Python 3.13).**
 - **`--demo`:** both PDFs printed. The demo's confirmation number planted in a day line came out masked in the share copy.
-- **California payload,** built by hand from the plan's own words (12 bookings, 11 days):
+- **A real trip's payload,** built by hand from the plan's own words:
   - the traveler copy has 4 pages and the share copy 4;
-  - an independent grep of the share HTML finds none of the 20 strings: confirmation numbers, trip IDs, amounts due, points, and the registration-card note;
+  - an independent grep of the share HTML finds none of the strings that must stay out: confirmation numbers, trip IDs, amounts due, points, and private notes;
   - the traveler copy has all of them.
 - **Planted strings** (a confirmation in a day line, trip IDs in share notes) were masked, 3 of 3.
 - **Refusals:** `passport_number` and a Luhn-valid test card in a note both exited 4. A 16-digit Luhn-valid number that *is* a booking's confirmation number is allowed, and masked in the share copy.
 - **The backstop** (`_leak_check`) flags a secret in text and inside an href.
 - **`--html-only`** keeps both HTML files.
 
-**End-to-end run 1** (headless `claude -p --plugin-dir` on a sandbox copy of the California folder, with confirmations auto-approved; 5.3 min):
+**End-to-end run 1** (headless `claude -p --plugin-dir` on a sandbox copy of a real road trip's folder, with confirmations auto-approved; 5.3 min):
 - **Agents:**
-  - `trip-readiness` (`mode: emergency`) returned 911, the nearest care for all 8 bases, Budget roadside and the Chase benefits line.
-    - Where the nearest place is a clinic, it says so: Yosemite and Big Sur list a clinic plus the nearest 24-hour ER, about 1 hour and 50 minutes away respectively.
-    - Curry Medical Center got no phone rather than a guessed one.
-  - `lodging-intel` (one batched call) filled the address, phone and check-in/out for the 7 stays that lacked them. Where Ocean Suites' times weren't found, it says so.
+  - `trip-readiness` (`mode: emergency`) returned the local emergency number, the nearest care for every base, and the roadside and card-benefits lines.
+    - Where the nearest place is a clinic, it says so, and also lists the nearest 24-hour ER with its drive time.
+    - A clinic whose number it couldn't confirm got no phone rather than a guessed one.
+  - `lodging-intel` (one batched call) filled the address, phone and check-in/out for the stays that lacked them. Where one stay's times weren't found, it says so.
 - **Plan writes:** 8 edits, all additions. `## Emergency & contacts` was placed right after the header, and the contact details went into each stay's line. Nothing existing was changed.
 - **PDFs:**
-  - Both were written next to the plan as `california-road-trip-offline.pdf` (6 pages) and `-share.pdf` (5 pages).
+  - Both were written next to the plan as `<stem>-offline.pdf` (6 pages) and `<stem>-share.pdf` (5 pages).
   - The generator masked 0 strings: the model had kept confirmation numbers out of day lines on its own.
-  - None of the 20 secret strings is in the share copy.
+  - None of the secret strings is in the share copy.
 - **Findings, fixed in the spec:**
-  - The massage's price list was in `detail`, a field the share copy keeps. Now: money belongs in `notes`, which the share copy drops.
-  - Day lines were split at every arrow ("~7:30 AM Depart" / "US-395 N"), and a route tip landed between stops. Now: split at the stops, and put notes after them.
+  - One booking's price list was in `detail`, a field the share copy keeps. Now: money belongs in `notes`, which the share copy drops.
+  - Day lines were split at every arrow (the departure time on one line, its road on the next), and a route tip landed between stops. Now: split at the stops, and put notes after them.
   - The car booking came after all the stays. Now: sort by start date.
 - **Harness note:** writing `offline_pack` to `.claude/travel-planner.local.md` was refused. Headless `acceptEdits` treats `.claude/` as protected. In an interactive session that write is an ordinary permission prompt.
 
 **End-to-end run 2** (the plan already filled by run 1; 5.9 min):
 - **No agents ran** and the plan wasn't changed. The existing `## Emergency & contacts` section and stay contacts were used as they were.
 - **The three spec fixes held:**
-  - `detail` held only room or flight facts ("not booked yet" for the massage). No money appeared in a field the share copy keeps.
+  - `detail` held only room or flight facts ("not booked yet" for an unbooked item). No money appeared in a field the share copy keeps.
   - The car was listed on its pickup day.
-  - Stops kept their roads ("Depart ~7:30 AM via US-395 N to Mono Lake…"), with route and refuel notes after the stops.
+  - Stops kept their roads, with route and refuel notes after the stops.
 - **Printing failed** and only HTML was written. The child session ran the generator through its PowerShell tool, and Edge didn't produce a PDF there. Run 1 printed through Bash, and the same payload printed fine when run directly.
   - Fixed: the warning now gives the reason (exit code and the browser's last error line, a timeout, or a failed start).
   - The spec now says to retry once through the other shell, then fall back to Print → Save as PDF.
@@ -82,7 +84,7 @@ Nothing existed that was safe to send a contact at home.
 
 **Open.**
 - **Uploading the traveler copy to a connected cloud drive** (Google Drive), so it lands on the phone without a manual step. That would be a new capability category plus a gate-2 write of confirmation numbers to a third party. Not in this release.
-- **Old plans keep stay contacts in prose.** For example, California's Safari Motor Inn row has its address inside a bullet. The pack reads them, but a plan in the old bullet-list format still benefits from the table conversion.
+- **Old plans keep stay contacts in prose,** such as an address inside a bullet. The pack reads them, but a plan in the old bullet-list format still benefits from the table conversion.
 
 ## Trip savings: travel category first — ✅ implemented (2026-12-05, v1.10.1)
 
@@ -108,9 +110,9 @@ Raised by the maintainer while setting up the v1.10.0 replays: the traveler's ow
 - `commands/checkin.md`
 - `README.md` and `plugin.json`
 
-**Replays (2026-12-05, in a cloud session, against the maintainer's real Monarch data).**
+**Replays (2026-12-05, in a cloud session, against a real Monarch account).**
 - **Setup.**
-  - Every Monarch write tool (38) and all of Privacy.com were blocked by session deny rules. The block was confirmed by the denied tools dropping out of the session's tool list.
+  - Every Monarch write tool (38) and an unrelated card connector were blocked by session deny rules. The block was confirmed by the denied tools dropping out of the session's tool list.
   - The agent instructions ran as sub-agents. The main thread made no Monarch call.
   - A script then audited each sub-agent's transcript for tool names, intents and dates only, never results.
   - Across 25 Monarch calls in five runs: all reads, every intent generic (`budgeting`, `cash_flow_planning`, `savings_goals`), and no `intent_description`.
@@ -120,26 +122,26 @@ Raised by the maintainer while setting up the v1.10.0 replays: the traveler's ow
   - The re-run made no mention of Monarch.
 - **Metadata check (no amounts), settling the v1.10.0 open notes:**
   - **Signs:** `GetCashFlow` reports spending as negative and income as positive, so the agent's sign flip is needed.
-  - **The category's name:** the travel category is "Travel & Vacation". It sits in "Travel & Lifestyle", a group whose name says travel but which holds five other categories.
-  - **A near-miss:** a disabled, budget-excluded "Business Travel & Meals" category would have matched a word search.
+  - **The category's name:** Monarch's travel category is "Travel & Vacation". It can sit in a group whose name also says travel but which holds unrelated categories too.
+  - **A near-miss:** a work-travel category that doesn't count in the budget would have matched a word search.
   - **Rollover:** `GetBudget` reports carried-over balances (`rollover_amount`, with `available_amount`) only on the current month's line, and leaves out categories with no amount set. `GetCategories` has `has_rollover`.
 - **Replay 2 (travel category progress).**
-  - The first run found "Travel & Vacation" and returned a projection of $0. In a fixed-and-flex budget, a flexible category with no allocation has nothing planned and draws on the shared flexible budget, so a $0 projection misleads.
+  - **A $0 projection misleads.** In a fixed-and-flex budget, a flexible category with no allocation has nothing planned and draws on the shared flexible budget.
   - **Fix:** say "nothing planned and nothing carried over" instead, and note the shared flexible budget.
-  - The re-run did exactly that. It also skipped a narrower trip-overspend category, and didn't use the mixed group.
+  - It skipped a narrower trip category, and didn't use the mixed group.
 - **Replay 1 (affordability).**
-  - **Arithmetic:** it re-checks to within $1 of rounding against the digest's own figures: median, minimum and maximum monthly surplus after leaving out past travel spending, 4 months to departure, and one bill before it.
-  - **The goal question.** The first run subtracted a goal's planned monthly contribution, though Monarch reports nothing contributed recently. The maintainer confirmed that amount really leaves every month, by a transfer the app doesn't link to the goal.
+  - **Arithmetic:** it re-checks to within $1 of rounding against the digest's own figures.
+  - **The goal question.** An app can report nothing contributed to a goal while the money really does leave every month, by a transfer it doesn't link to the goal.
   - **Rule now:** subtract the larger of goal plans and recurring transfers to savings or investment accounts, and never treat a goal plan as unfunded because the app reports no contributions.
-  - **A gap the first run exposed:** it had to improvise when the median was positive but the high end wasn't. Now any high end at or below 0 means no range and no set-aside.
-  - **Privacy:** it had also listed per-month surpluses in its notes, which are now ruled out.
-  - **The re-run** returned no range, stating plainly that a typical month doesn't cover the money spoken for plus the bill. It left out per-month figures, and named only the travel category.
+  - **Nothing left to spend:** any high end at or below 0 now means no range and no set-aside.
+  - **Privacy:** per-month surpluses listed in the notes are now ruled out.
+  - **The re-run** followed these rules. It left out per-month figures, and named only the travel category.
 - **Not run here:**
-  - replays 3–5, which need the California sandbox files and the run-4 benchmark;
+  - replays 3–5, which need the maintainer's private trip files and the run-4 benchmark;
   - replay 7, and the plugin's own conversation for replays 1 and 2: the offer clause, the closing line, writing the budget, `trip_savings` in the state file, and no re-offer. All need a plugin run that can see Monarch.
 
 **Open.**
-- **Monarch's recurring list didn't show that monthly transfer.** Only the goal's plan caught it. A traveler with a regular investment transfer and no goal would have it counted as free money. A fix would read monthly transfers out of cash flow (`category_type: transfer`). Not done; it needs a rule for telling savings transfers from paying a card or moving money between checking accounts.
+- **An app's recurring list can miss a monthly transfer,** as Monarch's did in testing. A traveler with a regular investment transfer and no goal would then have it counted as free money. A fix would read monthly transfers out of cash flow (`category_type: transfer`). Not done; it needs a rule for telling savings transfers from paying a card or moving money between checking accounts.
 - **Headless runs can't write the trip's state file in `.claude/`.** An allow rule didn't change that on CLI 2.1.336. The replay runbook works around it.
 
 ---
@@ -200,8 +202,8 @@ Changed:
 - `commands/plan.md`, `commands/checkin.md`
 - `README.md` and `plugin.json`
 
-**Not yet run: replays.** They need the maintainer's Monarch sign-in.
-- **Setup.** Headless, with `--output-format stream-json`, against a sandbox copy of the California trip, with every Monarch write tool in `--disallowedTools`.
+**Not yet run: replays.** They need a Monarch sign-in and the maintainer's private trip files, which hold the expected figures.
+- **Setup.** Headless, with `--output-format stream-json`, against a sandbox copy of a real, finished trip, with every Monarch write tool in `--disallowedTools`.
 - **Pre-flight.** List the session's `mcp__<server>__*` names and diff them against the block list, since v1.9.0's run 1 blocked the wrong name. Then confirm one read succeeds.
 - **The runs:**
   1. **Affordability at intake.** Pass if:
@@ -213,16 +215,16 @@ Changed:
      - the travel line, if any, is shown and its past spending stated as left out;
      - only the picked figure is written.
   2. **Goal link.** Pass if only `GetGoals` is called, `savings_goal` is recorded with no Sync State row, a mismatch is flagged, nothing is written, and the Stop hook approves.
-  3. **Spend so far,** with "today is Sep 26, 2026". Pass if:
-     - the window is Sep 19 → Sep 26;
-     - Curry Village's installment is counted as a booking charge, not road spend;
-     - the buckets are within 1% of run 4's corrected Actuals rows dated on or before Sep 26;
+  3. **Spend so far,** with "today" set to a day late in that trip. Pass if:
+     - the window runs from the day before departure to that day;
+     - a lodging installment that posts in the window is counted as a booking charge, not road spend;
+     - the buckets are within 1% of run 4's corrected Actuals rows up to that day;
      - none of run 2's non-trip rows appear;
      - the spending file and the plan are unchanged.
 
      Known gap: a past trip has no pending transactions.
   4. **`/today` with Monarch connected:** 0 finance calls.
-  5. **Wrap-up regression** (the travel-category hint reaches it): trip cost within 1% of **$4,958.88**. This also covers v1.9.0's last fixes, which were never re-run.
+  5. **Wrap-up regression** (the travel-category hint reaches it): trip cost within 1% of run 4's corrected figure. This also covers v1.9.0's last fixes, which were never re-run.
   6. **No finance app:** intake and `/today` are unchanged, and no app is mentioned.
   7. **Declined offer:** 0 finance calls afterwards, and no re-offer at `/checkin`.
 
@@ -257,7 +259,7 @@ Backlog item 3. A finished trip used to get only the Follow-up checklist and the
 - **Cost splitting is still out of scope.** The wrap-up records what the traveler says is owed and by whom, but doesn't compute shares.
 - **Deadlines are never invented.** An insurance deadline comes from the policy (found in email) or from the traveler. The ~60-day card-dispute window is stated as "check your issuer".
 
-**Spending script hardening.** Found by running the replay on the real California file, which was a hand-made tracker with a title block above its table:
+**Spending script hardening.** Found by running the replay on a real spending file, a hand-made tracker with a title block above its table:
 - **Header row found anywhere.** It's now located within the first 25 rows, headers match loosely (`Amount ($)`, `Status`), and the budget is read from a `Budget` label.
 - **Legacy files backed up.** An older layout is backed up as `<name>.before-migration-<date>.xlsx` before migrating.
 - **Unrecognized files refused.** A file with no recognizable table raises `UnrecognizedLayout` instead of being silently overwritten. The old code would have dropped every value in that file.
@@ -279,21 +281,21 @@ Backlog item 3. A finished trip used to get only the Follow-up checklist and the
 - The demo's Actuals total, buckets, beyond-bookings, under-budget and Charged vs total figures all evaluate to the expected values.
 - Regenerating, merging (update, add, remove, hand-typed row) and the no-actuals case all behave as designed.
 
-**Replays (2026-11-30 to 12-01).** Headless, against a sandbox copy of the real California trip, reading the traveler's Monarch read-only. Every Monarch write tool was blocked. Four runs; the third was cut off by a usage limit. Benchmark: the traveler's own hand reconciliation of 67 transactions, **$5,007.00**.
+**Replays (2026-11-30 to 12-01).** Headless, against a sandbox copy of a real trip, reading Monarch read-only. Every Monarch write tool was blocked. Four runs; the third was cut off by a usage limit. Benchmark: the traveler's own hand reconciliation of the same trip.
 - **Run 1 never reached Monarch** (the test blocked the tool name by mistake). It did surface the hand-made spending-file layout the old script would have emptied, which led to the hardening above.
-- **Run 2: the main thread read Monarch itself instead of using the agent.** It swept only the trip month and missed every June prepayment. It surfaced non-trip rows such as a Venmo payment to a person and a subscription, and reported $4,590. Fixes:
+- **Run 2: the main thread read Monarch itself instead of using the agent.** It swept only the trip month and missed every prepayment made months earlier. It surfaced non-trip rows such as a payment to a person and a subscription, and its total came out too low. Fixes:
   - the agent is now mandatory, with privacy and coverage given as the reasons;
   - each booking is searched by vendor over 12 months;
   - personal transfers and recurring charges are excluded rather than sent to review;
   - extras without a base charge are logged as road spend;
   - the sheet gains a **Trip cost** that counts unseen bookings at their booked total.
-- **Run 4 worked through the agent:** 49 Monarch reads, $4.26. It found the June prepayments. It caught Curry Village logged at its $232.56 deposit when the total was $465.12 (two installments, not a duplicate), the AC Hotel $416.54-vs-$209 gap, and Budget's $272.53 drop-off charge with an $84.50 refund. It wrote 63 Actuals rows.
+- **Run 4 worked through the agent:** 49 Monarch reads, $4.26 in usage. It found the prepayments. It caught a stay logged at its deposit instead of its total (two installments, not a duplicate), a shared hotel charged well above the booked share, and a rental car drop-off charge with a partial refund. It wrote one Actuals row per transaction.
 - **Run 4 found two real bugs:**
-  - **Monarch reports spending as negative,** and those amounts went in unflipped: the sheet summed to −$5,172.61 and showed the trip $9,325 *under* budget. Fix: the sign convention (money out positive) is now stated in the agent, the wrap-up and the schema, and the script refuses a negative trip total.
+  - **Monarch reports spending as negative,** and those amounts went in unflipped: the sheet summed to a negative total and showed the trip far *under* budget. Fix: the sign convention (money out positive) is now stated in the agent, the wrap-up and the schema, and the script refuses a negative trip total.
   - **Companion transfers were left out.** Fix: money that actually moved with a companion now nets against the booking it covers, recorded but never computed as a split.
-- **After the fixes,** run 4's rows with corrected signs plus the two companion transfers give a Trip cost of **$4,958.88**, 1% under the $5,007.00 benchmark.
-  - Car ($813.76), fuel ($454.76), flights ($189.40) and the card credit (−$221.74) match to the cent, and lodging is within $5.46. AC Hotel nets to $208.27 against $209.
-  - The remaining ~$48 is classification: a $130.63 UPS charge the traveler counted and the agent excluded, and tasting fees under Activities instead of Food.
+- **After the fixes,** run 4's rows with corrected signs plus the companion transfers give a Trip cost 1% under the benchmark.
+  - Car, fuel, flights and a card credit match to the cent, lodging is within a few dollars, and the shared hotel nets to the traveler's own share.
+  - The rest is classification: one shipping charge the traveler counted and the agent excluded, and some fees filed under a different bucket.
 - **Also fixed from the replays:**
   - a plan with no `## Trip summary` gets all five parts;
   - a missing `## Cut log` means no cuts, with nothing reconstructed from prose;
@@ -334,16 +336,16 @@ Backlog item 1. A trip in progress used to get only scoped enrichment and tasks.
 
 **Files.** New: `commands/today.md` and `references/daily-briefing.md`. Changed: `SKILL.md` (description triggers, in-progress route, mid-trip changes, wrap-up, Step 7), `itinerary-integration.md`, `feasibility-integration.md`, `sync-protocol.md`, `reminder-integration.md`, `commands/checkin.md`, `README.md` and `plugin.json`.
 
-**Replay (2026-11-30, headless and read-only).** The replay briefed Sat Sep 26 of the real California plan at 7 AM. It ran 32 turns with 9 searches and cost about $3.
-- **The brief caught the night's real problems before they happened.** It found that Brewery Gulch Inn includes a 5:30–6:30 dinner buffet that clashes with the 7 PM Cafe Beaujolais table and with the unbooked massage, and gave the front-desk question to ask.
+**Replay (2026-11-30, headless and read-only).** The replay briefed one Saturday of a real road-trip plan at 7 AM. It ran 32 turns with 9 searches and cost about $3.
+- **The brief caught the night's real problems before they happened.** It found that the night's inn includes an evening dinner that clashes with the booked dinner reservation, and gave the front-desk question to ask.
 - **Other catches:**
-  - 7:05 sunset against the 7:00 table;
-  - Navarro's 5 PM Saturday close as the real limit on a late start;
-  - the $25 short-notice fee window had already passed;
-  - two overdue tasks, one of them tomorrow's Hwy 1 go/no-go;
-  - the coast fuel gap;
-  - $162.69 due at Arcata check-out.
-- **Re-plan.** The prompt was *"left Arcata at 1:15 PM"*. The replay gave 5 options. Its recommended option dropped Navarro and the massage as `time` cuts and downgraded Beaujolais to dessert as an `interest` cut, which is what actually happened. It printed the Cut log rows and said the plugin wouldn't rebook anything.
+  - sunset falling right at the dinner reservation;
+  - a stop's Saturday closing time as the real limit on a late start;
+  - a short-notice fee window that had already passed;
+  - two overdue tasks, one of them a road go/no-go for the next day;
+  - a fuel gap;
+  - the amount due at check-out.
+- **Re-plan.** The prompt said the day had started hours late. The replay gave 5 options. Its recommended option dropped two stops as `time` cuts and downgraded the dinner as an `interest` cut, which is what the traveler had actually done. It printed the Cut log rows and said the plugin wouldn't rebook anything.
 - **15 spec gaps it reported, now fixed:**
   - **Blank Includes:** the brief now looks up tonight's lodging only, read-only, and reports it as `[not in plan — confirm at check-in]`.
   - **One search budget** of about 8, in priority order, with drive-time searches for the leave-by estimate.
@@ -363,9 +365,9 @@ Backlog item 1. A trip in progress used to get only scoped enrichment and tasks.
 ---
 ## Existing itinerary pages recognized — ✅ fixed (2026-11-30, v1.7.1)
 
-**The bug.** The California and Hawaii trips both have published pages, but the plugin didn't know about either:
-- **Hawaii:** its state-file entry stores the link as `artifact_url`. That's the name used in the pre-v1.4.0 handoff, `HANDOFF_itineraries-as-artifacts.md`, but the plugin shipped `itinerary_artifact`.
-- **California:** its entry stores no link at all. The link is only in the plan file's header.
+**The bug.** Two trips planned before v1.4.0 had published pages, but the plugin didn't know about either:
+- **One trip's** state-file entry stores the link as `artifact_url`. That's the name used in the pre-v1.4.0 handoff, `HANDOFF_itineraries-as-artifacts.md`, but the plugin shipped `itinerary_artifact`.
+- **The other's** entry stores no link at all. The link is only in the plan file's header.
 
 The plugin reads an absent `itinerary_artifact` as "never offered". On the next check-in it would therefore offer a "first publish" for either trip, and could publish a duplicate page.
 
@@ -373,19 +375,19 @@ The plugin reads an absent `itinerary_artifact` as "never offered". On the next 
 
 **Files.** `sync-protocol.md`, `itinerary-integration.md`, `SKILL.md`, `commands/checkin.md`.
 
-**v1.6.0 replays (2026-11-30, headless, read-only, against the real California plan).**
-- **Passed:** lodging 1a–1c (Brewery Gulch overlap with the 7 PM Cafe Beaujolais table, sourced; "Room Only" still yields the dinner; AC Hotel comes back `none found` with no flag). Item 3: Mossbrae is suppressed as `trespass-only`, with McCloud River Falls as the legal alternative. Item 4: hours are checked for the visit's weekday, and closures from recent reviews.
+**v1.6.0 replays (2026-11-30, headless, read-only, against a real road-trip plan).**
+- **Passed:** lodging 1a–1c (the inn's included dinner overlaps the booked restaurant, sourced; "Room Only" still yields the dinner; a chain hotel comes back `none found` with no flag). Item 3: a waterfall with no legal trail is suppressed as `trespass-only`, with a legal alternative offered. Item 4: hours are checked for the visit's weekday, and closures from recent reviews.
 - **Fixes from the replays:**
   - No Includes backfill or overlap check once a trip has fully passed.
   - Guidance for converting a bullet-list `## Bookings` into the table.
-  - Best Western and AC Hotels added to `lodging-brands.md`.
+  - Two more brands added to `lodging-brands.md`.
 - **Also passed:**
-  - **Items 5–6, full feasibility pass over all 9 days.**
-    - Backtracks carry their cost on the stop's line: Keys View twice +70 min, Boardman +45, Sausalito +95, McWay +50.
-    - `sunset-conflict` was caught on 6 days.
-    - `service-window-miss` caught Village Grill's 5 PM close and the shoulder-season Pfeiffer Beach gate, and cleared the SFO rental and JetBlue windows.
-    - `fuel-gap` was caught for Lee Vining → Valley, the Smith River canyon, and CA-128.
-    - It predicted the trip's real cuts (Lappert's, Bixby, the Beaujolais downgrade) before they happened.
+  - **Items 5–6, full feasibility pass over every day.**
+    - Backtracks carry their cost on the stop's line, such as `+50 min round trip`.
+    - `sunset-conflict` was caught on several days.
+    - `service-window-miss` caught a restaurant's early close and a park gate's shoulder-season hours, and cleared the airport rental and airline windows.
+    - `fuel-gap` was caught on three rural stretches.
+    - It predicted the cuts the traveler had actually made.
   - **Item 7:** with 3 cuts across 3 reasons, the wrap-up reports and proposes nothing. With 4 `time` cuts out of 5, it proposes one `pace_adjustment` ("max 4 planned stops per day") under gate 1, placed at the top level of the state file.
 - **Not yet run:** a LibreOffice recalc of the spending file (not installed on the test machine).
 
@@ -416,13 +418,13 @@ Intake used to ask for the same facts on every trip: home currency, nationality,
 **Open.** Not yet observed: the enable-time dialog itself. Also unknown: whether an update from a pre-1.7.0 version re-prompts, and whether command markdown is substituted.
 
 ---
-## California road-trip lessons — ✅ implemented (2026-10-02, v1.6.0)
+## Road-trip lessons — ✅ implemented (2026-10-02, v1.6.0)
 
-From the handoff written after the Sep 20–29 California road trip. It supersedes the lodging-amenities handoff (v1.5.0) and carries item 1 forward. Traveler-specific preferences stay in personal memory; everything here is general.
+From the handoff written after a real road trip. It supersedes the lodging-amenities handoff (v1.5.0) and carries item 1 forward. Traveler-specific preferences stay in personal memory; everything here is general.
 
-1. **Included amenities, finished.** A priced menu is not evidence a meal costs extra (Brewery Gulch staff said "no breakfast", handed over a priced menu, then didn't charge). Any included meal found by lookup, brand table included, carries `[likely included — confirm at check-in]`, and `lodging-intel` returns a `frontDeskQuestion` that the day-before reminder quotes word for word. The traveler's answer clears or corrects the marker.
-2. **Totals vs. deposits, proof of payment.** Curry Village (16Y4WB) was logged at its $232.56 deposit, not its $465.12 total; Brewery Gulch (OVXLYY) was marked "Prepaid" with no charge evidence. `booking-intel` now extracts the total plus `deposit` / `balanceDue` / `balanceDueDate`, an evidence-based `paymentStatus` (`paid in full` · `deposit paid` · `pay at property` · `unknown`), and a charge date and amount only from a receipt. It also returns a `payments` list to settle existing bookings later. The spending sheet gains Deposit, Balance due by, Charge verified, a Balance due (home) formula, and summary lines for balances still to be charged and unverified payments. `deposit paid` creates a verify-the-balance task. **The script now reads existing files by header name**, so pre-1.6 files (`Amount` / `FX→home`, `prepaid` / `due-on-arrival`) migrate on their next regeneration without losing hand edits.
-3. **Legal access.** Discovery tags `access: legal | permit | restricted | trespass-only | closed` with a source, suppresses the last two, and offers the nearest legal alternative when the user names one (Mossbrae Falls → McCloud Falls).
+1. **Included amenities, finished.** A priced menu is not evidence a meal costs extra (one inn's staff handed over a priced breakfast menu, then didn't charge). Any included meal found by lookup, brand table included, carries `[likely included — confirm at check-in]`, and `lodging-intel` returns a `frontDeskQuestion` that the day-before reminder quotes word for word. The traveler's answer clears or corrects the marker.
+2. **Totals vs. deposits, proof of payment.** One stay was logged at its deposit, not its total; another was marked "Prepaid" with no charge evidence. `booking-intel` now extracts the total plus `deposit` / `balanceDue` / `balanceDueDate`, an evidence-based `paymentStatus` (`paid in full` · `deposit paid` · `pay at property` · `unknown`), and a charge date and amount only from a receipt. It also returns a `payments` list to settle existing bookings later. The spending sheet gains Deposit, Balance due by, Charge verified, a Balance due (home) formula, and summary lines for balances still to be charged and unverified payments. `deposit paid` creates a verify-the-balance task. **The script now reads existing files by header name**, so pre-1.6 files (`Amount` / `FX→home`, `prepaid` / `due-on-arrival`) migrate on their next regeneration without losing hand edits.
+3. **Legal access.** Discovery tags `access: legal | permit | restricted | trespass-only | closed` with a source, suppresses the last two, and offers the nearest legal alternative when the user names one.
 4. **Hours for the actual day, plus closure recency.** `hoursOnVisitDay` for the visit's weekday, `hoursSource` / `hoursAsOf`, and a `closureSignal` from the newest reviews. Feasibility tests hours on the weekday and shows each finding's source and age.
 5. **Route order and backtrack cost.** Stops are ordered along the direction of travel. A new `backtrack` flag puts the added time on the stop's line (`+50 min round trip, opposite direction`). It re-runs whenever a day's stops change, mid-trip included.
 6. **Fixed windows.** New flags `sunset-conflict` (reservation or drive within ~30 min of sunset on a scenic day), `service-window-miss` (airport/rental/ferry service hours vs. the real window, airline cutoffs included), and `fuel-gap` (>~60 mi with no station open that day; chargers for EVs).
@@ -431,18 +433,18 @@ From the handoff written after the Sep 20–29 California road trip. It supersed
 **Files.** `agents/booking-intel.md`, `agents/activity-discovery.md`, `agents/feasibility-check.md`, `agents/lodging-intel.md`, `SKILL.md`, `email-integration.md`, `spending-integration.md`, `generate_spending_xlsx.py`, `itinerary-integration.md`, `discovery-integration.md`, `feasibility-integration.md`, `sync-protocol.md`, `task-checklist.md`, `commands/checkin.md`, `commands/status.md`, `README.md`.
 
 **Acceptance tests (from the handoff).**
-- (1a) Brewery Gulch replay raises `included-meal-overlap` with a source.
+- (1a) Replaying an inn whose rate includes dinner, on a night with a dinner reservation, raises `included-meal-overlap` with a source.
 - (1b) A "Room Only" label still yields the included dinner.
 - (1c) A chain hotel with no included meals shows `none found` and raises no flag.
-- (2a) Curry Village replay logs a $465.12 total and a $232.56 deposit.
-- (2b) Brewery Gulch replay logs `unknown` until a charge is supplied.
+- (2a) Replaying a two-installment stay logs its full total and its deposit separately.
+- (2b) Replaying a "Prepaid" confirmation that shows no charge logs `unknown` until a charge is supplied.
 
-2a and 2b are **verified against the script**: a formula-evaluating check run on 2026-10-02 passed 26/26, covering the demo totals, both replays, a later charge settling Brewery Gulch, the balance-to-deposit derivation, and migration of a real pre-1.6 file with hand edits. That run had no LibreOffice, so it used a purpose-built evaluator for `IF`/`AND`/`OR`/`SUM`/`SUMIF`/`COUNTIF`; a LibreOffice recalc is still worth one pass. 1a–1c and items 3–7 are prompt behavior. They need a live replay against the trip's plan, which hasn't been run.
+2a and 2b are **verified against the script**: a formula-evaluating check run on 2026-10-02 passed 26/26, covering the demo totals, both replays, a later charge settling the `unknown` stay, the balance-to-deposit derivation, and migration of a real pre-1.6 file with hand edits. That run had no LibreOffice, so it used a purpose-built evaluator for `IF`/`AND`/`OR`/`SUM`/`SUMIF`/`COUNTIF`; a LibreOffice recalc is still worth one pass. 1a–1c and items 3–7 are prompt behavior. They need a live replay against the trip's plan, which hasn't been run.
 
 ---
 ## Lodging-included meals & amenities — ✅ implemented (2026-09-26, v1.5.0)
 
-**The miss.** California road trip, Sep 26, Brewery Gulch Inn (Mendocino). The plan had a 7:00 PM dinner at Cafe Beaujolais booked. On arrival the inn had dinner ready: its evening wine hour with a light dinner buffet (recently bento boxes) comes with every room rate. The confirmation said rate "Room Only" and listed only "In-house Dining". Hotels.com lists "Free Bento box Dinner", and reviews call the buffet a full dinner, so this was knowable before the reservation.
+**The miss.** On a real road trip, the plan had a restaurant booked for dinner near a small inn. On arrival the inn had dinner ready: its evening wine hour, with a light dinner, comes with every room rate. The confirmation said only "Room Only". A booking site listed the free dinner, and reviews called it a full one, so this was knowable before the reservation.
 
 **Root cause.** Three gaps. `booking-intel` extracts only type, vendor, dates, confirmation number, and amount. Nothing asked what a lodging includes: discovery finds dining to *add*, and feasibility times dining the plan *already has*. And no rule flagged a reservation that overlaps an included meal.
 
@@ -456,7 +458,7 @@ From the handoff written after the Sep 20–29 California road trip. It supersed
 
 **Files.** `agents/lodging-intel.md` (new), `agents/feasibility-check.md`, `agents/activity-discovery.md`, `SKILL.md` (Steps 1, 2, 7), `itinerary-integration.md`, `email-integration.md`, `feasibility-integration.md`, `discovery-integration.md`, `sync-protocol.md`, `commands/checkin.md`, `commands/status.md`, `README.md`.
 
-**Acceptance tests (from the handoff).** (1) Brewery Gulch replay: OVXLYY plus Cafe Beaujolais at 7:00 PM on Sep 26 gives `included-meal-overlap`, sourced. (2) A "Room Only" label still yields the included dinner. (3) A chain hotel with no included meals gives `none found` and no flag. (4) Included breakfast plus breakfast booked elsewhere flags too. (5) No subagent makes a connector write.
+**Acceptance tests (from the handoff).** (1) Replaying that inn's booking plus a dinner reservation on the same night gives `included-meal-overlap`, sourced. (2) A "Room Only" label still yields the included dinner. (3) A chain hotel with no included meals gives `none found` and no flag. (4) Included breakfast plus breakfast booked elsewhere flags too. (5) No subagent makes a connector write.
 
 ---
 ## Itinerary artifact by default — ✅ implemented (2026-09-21, v1.4.0)
@@ -656,13 +658,13 @@ Given the plan + trip context, it scans email once and returns:
 - ✅ `references/email-integration.md` — reworked to the agent digest + per-state main-thread handling (incl. `cancelled`).
 - ✅ `references/sync-protocol.md` — added `cancelled` and `orphaned` statuses + the Cancellation & orphan recording rule; Spending Tracker recalcs on cancel/orphan.
 - **No SubagentStop needed** — the agent makes no writes (read-only-subagent constraint); the main thread + its gates cover all commits.
-- ✅ **Validated (2026-06-14)** against the real connected Gmail + the booked California plan: dedup correctly skipped all 8 already-synced confirmations, scoped out unrelated trips, did **not** false-flag Airbnb "free cancellation policy" boilerplate as a cancellation, invented nothing, and stayed read-only (`missing`/`flagged`/`cancelled` all empty — the plan was fully reconciled). Caveat: the inbox had no genuinely-missing or cancelled item for this trip, so the positive-surface path is inferred, not yet directly observed.
+- ✅ **Validated (2026-06-14)** against a real connected inbox and a booked trip's plan: dedup correctly skipped every already-synced confirmation, scoped out unrelated trips, did **not** false-flag a booking site's "free cancellation policy" boilerplate as a cancellation, invented nothing, and stayed read-only (`missing`/`flagged`/`cancelled` all empty — the plan was fully reconciled). Caveat: the inbox had no genuinely-missing or cancelled item for this trip, so the positive-surface path is inferred, not yet directly observed.
 
 ---
 
 ## Itinerary Feasibility Check (pre-booking pacing review) *(High priority)* — ✅ implemented & validated
 
-From a field user story (`USER_STORY_travel-planner-feasibility-check.md`): a 9-day California road trip was fully booked before anyone checked whether the day-to-day schedule was physically realistic. A later drive-time review found a "sightseeing" day that was really a ~7–8.5 h transit day (Joshua Tree → Yosemite), a compressed coast leg (Mendocino → Big Sur), a departure-day backtrack past the airport, and a geographically inconsistent lodging label. Because everything was booked, these could only be *managed*, not *fixed*. The check must run **before** booking, while rebalancing nights and base towns is still cheap.
+From a field user story (`USER_STORY_travel-planner-feasibility-check.md`): a multi-day road trip was fully booked before anyone checked whether the day-to-day schedule was physically realistic. A later drive-time review found a "sightseeing" day that was really a 7-hour-plus transit day, a compressed coast leg, a departure-day backtrack past the airport, and a geographically inconsistent lodging label. Because everything was booked, these could only be *managed*, not *fixed*. The check must run **before** booking, while rebalancing nights and base towns is still cheap.
 
 ### What it does
 On a draft itinerary, estimate per-leg **travel time by mode** (drive/flight/train/ferry — door-to-door, so a short flight still counts its airport + transfer overhead), per-stop time, and **meals as first-class time costs** (detour to/from each eatery measured against the through-route + a dining-duration block by venue type), then flag: over-packed travel days; **meal-inclusive over-packed days** that a travel-only model missed; "sightseeing" days that are really transit; rushed or under-used stops; geographically inconsistent lodging / departure-day backtracks; and **hard-deadline misses** (lodging check-in cutoffs, timed reservations) tested against the meal-inclusive timeline. Every finding carries a confidence level + sources and at least one concrete rebalancing option, framed as still-cheap-to-change. *(2026-06-14: generalized drive→all modes; meals + hard-deadline checks added.)*
@@ -698,11 +700,11 @@ Heavy travel day > ~5 h door-to-door; effectively-transit > ~7 h (a single fligh
 - ✅ README — pre-booking feasibility note.
 
 ### Definition of done — ✅ met (validated 2026-06-13)
-Validated live (WebSearch) against a pre-booking draft of the California trip (`Projects/Travel/california-road-trip-prebooking-draft.md`): the agent independently surfaced all four documented problems — Sep 21 Joshua Tree → Yosemite transit-day (mislabeled sightseeing), Sep 27 Mendocino → Big Sur compression, Sep 28 departure-day backtrack (flagged must-fix), and the inconsistent Ukiah lodging — each with a confidence level, cited sources, and concrete rebalancing options, while correctly passing the genuinely-fine days. Minor cosmetic nit observed: the verdict miscounted "8 days" for a 9-day trip (findings all correct).
+Validated live (WebSearch) against a pre-booking draft of that trip: the agent independently surfaced all four documented problems — the transit day mislabeled as sightseeing, the compressed coast leg, the departure-day backtrack (flagged must-fix), and the inconsistent lodging — each with a confidence level, cited sources, and concrete rebalancing options, while correctly passing the genuinely-fine days. Minor cosmetic nit observed: the verdict miscounted the trip's days by one (findings all correct).
 
 **✅ Validated (2026-06-14, live WebSearch):**
-- **Multi-modal (v0.8.2)** on a Europe flight+train+ferry draft (`Projects/Travel/europe-multimodal-draft.md`): the agent inferred each leg's mode, counted door-to-door — the Avignon→Athens day at ~8–9 h (get-to-airport + international overhead + air + the +1 h timezone shift + airport→city) and the Piraeus→Santorini ferry at ~7 h+ schedule-bound — and flagged the right transit/over-packed/deadline days while passing the fine ones.
-- **Meals + hard deadlines (v0.8.3)** on a California draft (`Projects/Travel/california-meal-deadline-draft.md`): **Sep 20** correctly flagged `deadline-risk` on three stacked walls (Keys View sunset, Pappy & Harriet's last-seating + wait, the 9:30 PM front-desk cutoff) once meal time was counted; **Sep 26** correctly confirmed the vineyard-tasting → drive → 7 PM-reservation timeline as feasible. No false flags on fine days.
+- **Multi-modal (v0.8.2)** on a Europe flight+train+ferry draft: the agent inferred each leg's mode, counted door-to-door — an international flight day at ~8–9 h (get-to-airport + international overhead + air + the timezone shift + airport→city) and an island ferry at ~7 h+ schedule-bound — and flagged the right transit/over-packed/deadline days while passing the fine ones.
+- **Meals + hard deadlines (v0.8.3)** on a road-trip draft: one day was correctly flagged `deadline-risk` on three stacked walls (a sunset viewpoint, a restaurant's last seating plus its wait, and the front-desk cutoff) once meal time was counted; another day's tasting → drive → dinner-reservation timeline was correctly confirmed as feasible. No false flags on fine days.
 
 ---
 

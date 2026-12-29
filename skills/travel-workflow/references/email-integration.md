@@ -22,7 +22,7 @@ The spending file holds the **booking total** in Total, never the deposit, and r
 - **`deposit paid`** → in the same write, add a task to the plan: *"Verify the [vendor] balance of [amount] posts on [balanceDueDate]"* (The Trip or Follow-up category by date — see `task-checklist.md`), so a second installment is recognised, not mistaken for a double charge.
 - **`unknown`** → mention it once when presenting the capture (*"no charge found for this one yet — I've marked it unverified"*), and let a later `payments` finding or the user settle it.
 
-**What a lodging includes is not in this digest, by design.** Confirmations are unreliable about it — a small inn's "Room Only" rate with a bare "In-house Dining" highlight can include a nightly light dinner — and the agent doesn't read bodies anyway. That lookup belongs to the brand table (`lodging-brands.md`) and, for everything else, the `lodging-intel` agent (web sources). It's triggered on capture, below.
+**What a lodging includes is not in this digest, by design.** Confirmations are unreliable about it — a small inn's "Room Only" rate can include a nightly light dinner — and the agent doesn't read bodies anyway. That lookup belongs to the brand table (`lodging-brands.md`) and, for everything else, the `lodging-intel` agent (web sources). It's triggered on capture, below.
 
 ## Handling each result (main thread)
 

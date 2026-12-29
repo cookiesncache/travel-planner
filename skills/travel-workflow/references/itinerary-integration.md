@@ -15,23 +15,23 @@ Organize the plan by day. For each day include:
 Within each day, list stops in the order the day actually drives them: along the direction of travel, from the morning's lodging toward the night's. When a stop sits behind the traveler (back across a bridge, south of a turnoff while heading north), keep it if they want it, but say what it costs on its own line, from feasibility's `backtrack` finding:
 
 ```markdown
-- Lappert's Ice Cream, Sausalito — +50 min round trip, opposite direction (SFO is south of the Golden Gate)
+- Harbor ice-cream stop, Bayview — +50 min round trip, opposite direction (the airport is south of town)
 ```
 
 The traveler weighs it before the day starts instead of discovering it in the car. Re-check whenever the day's stops change — a moved dinner can turn an on-route stop into a backtrack (see `feasibility-integration.md`).
 
 ## Cut log
 
-When the traveler drops a planned stop or downgrades a booking **during the trip** ("skip Bixby, we're behind"), record it: strike the item through in its day and append a reason code, then add a row here. Recording a cut the user just made is a user-directed change, so it needs no separate confirmation.
+When the traveler drops a planned stop or downgrades a booking **during the trip** ("skip the lighthouse, we're behind"), record it: strike the item through in its day and append a reason code, then add a row here. Recording a cut the user just made is a user-directed change, so it needs no separate confirmation.
 
 ```markdown
 ## Cut log
 
 | Date | Item | Reason | Note |
 |---|---|---|---|
-| 2026-09-27 | Bixby Bridge viewpoint | time | ran late out of Big Sur |
-| 2026-09-28 | Lappert's, Sausalito | backtrack | north of the bridge, SFO south |
-| 2026-09-26 | Cafe Beaujolais dinner → dessert only | interest | inn served dinner |
+| 2026-06-17 | Lighthouse viewpoint | time | ran late out of Cedar Cove |
+| 2026-06-18 | Example Bistro dinner → dessert only | interest | inn served dinner |
+| 2026-06-20 | Harbor ice-cream stop, Bayview | backtrack | north of town, airport south |
 ```
 
 Reason codes — exactly one per cut: **`time`** (ran out of day) · **`backtrack`** (doubled back) · **`interest`** (no longer wanted) · **`closed`** (shut, gone, or out of season on the day) · **`budget`** (cost) · **`weather`** (rain, cold, fog, or heat made it not worth it — kept apart from `interest` so a wet day doesn't read as a dull pick). Infer the code from what the traveler said; ask in a few words only if nothing they said points to one. A downgrade (dinner → drinks) is logged as a cut with its reason. The Follow-up wrap-up reads this table to propose a pace adjustment for the next trip (see `trip-wrapup.md` → `## 3. Learn from the cuts`).
@@ -43,12 +43,12 @@ What the traveler needs when something goes wrong, written into the plan right a
 ```markdown
 ## Emergency & contacts
 
-*Looked up 2026-09-05; check a number before relying on it.*
+*Looked up 2026-06-01; check a number before relying on it.*
 
 - **Emergency (police, fire, ambulance):** 911
 - **Nearest 24-hour ER:**
-  - Sep 20, desert town: Example Valley Medical Center, 100 Main St · (555) 010-0142 · ~10 min
-  - Sep 21–23, park lodge: park clinic (not an ER; open 9–5) · (555) 010-0177 · nearest ER is Example County Hospital · ~1 h 30
+  - Jun 12, river town: Example Valley Medical Center, 100 Main St · (555) 010-0142 · ~10 min
+  - Jun 13–15, park lodge: park clinic (not an ER; open 9–5) · (555) 010-0177 · nearest ER is Example County Hospital · ~1 h 30
 - **Roadside assistance:** the rental company, (555) 010-0190 (also on the rental agreement)
 - **Trip protection:** card benefits administrator, (555) 010-0123 (also on the back of the card)
 ```
@@ -83,7 +83,7 @@ Format:
 
 **Payment status** uses the spending file's evidence-based enum — `paid in full` · `deposit paid` · `pay at property` · `points` · `unknown` — and the same rules: a status other than `unknown` or `pay at property` needs a receipt or charge, never just a rate label (see `spending-integration.md`).
 
-**Contact details** for a stay or the car go in its Item cell after the name: `Desert Rose Motel, Joshua Tree (1 night) · 100 Example Hwy, Joshua Tree CA · (555) 010-0150 · in 3–9:30 PM, out 11 AM`. That's what the offline pack reads. They're captured from the confirmation when it has them, or filled by `lodging-intel` when a pack is made. Door, lockbox and gate codes come only from the traveler's confirmation; they never go in the artifact, only in the traveler copy of the pack.
+**Contact details** for a stay or the car go in its Item cell after the name: `Example Motel, Bayview (1 night) · 100 Example Hwy, Bayview · (555) 010-0150 · in 3–9 PM, out 11 AM`. That's what the offline pack reads. They're captured from the confirmation when it has them, or filled by `lodging-intel` when a pack is made. Door, lockbox and gate codes come only from the traveler's confirmation; they never go in the artifact, only in the traveler copy of the pack.
 
 (An unpriced booking like `tyo-bk3` — confirmed but no amount yet — still gets a row here; its Amount stays blank in the spending file until known.) The ID column uses the same item IDs as the plan body, the Sync State ledger (see `sync-protocol.md`), and the spending file (column A) — a three-way join. Bookings is the identity view, Sync State is the sync view, the spending file is the money view, all joined by ID.
 
@@ -96,11 +96,11 @@ What a stay includes — meals, evening receptions, and the fees and amenities t
 
 Neither tier takes anything from the confirmation email or rate label: small inns and B&Bs routinely include an evening meal while the confirmation says "Room Only" (see `email-integration.md`).
 
-- **Values.** A short summary with times — e.g. `Breakfast (a la carte); evening wine hour + light dinner ~5:30–6:30` — or **`none found`** when the lookup ran and found nothing. **Blank means "not looked up yet"** and is the backfill trigger; never leave a looked-up row blank, and never write `none found` without a lookup. Non-lodging rows carry `—`.
-- **`[likely included — confirm at check-in]`** — append to any value that lists an included **meal** found by lookup — brand table or `lodging-intel` — rather than stated on the confirmation itself. A lookup is strong evidence, not proof: at Brewery Gulch Inn the confirmation said "Room Only", staff first said there was no breakfast and handed over a priced menu, and then didn't charge for it. Remove the marker only when the user reports the property confirmed it, or the confirmation itself states the meal. It doesn't lower the overlap check's confidence; it tells the traveler to ask.
+- **Values.** A short summary with times — e.g. `Breakfast (a la carte); evening wine hour + light dinner ~6–7` — or **`none found`** when the lookup ran and found nothing. **Blank means "not looked up yet"** and is the backfill trigger; never leave a looked-up row blank, and never write `none found` without a lookup. Non-lodging rows carry `—`.
+- **`[likely included — confirm at check-in]`** — append to any value that lists an included **meal** found by lookup — brand table or `lodging-intel` — rather than stated on the confirmation itself. A lookup is strong evidence, not proof: at one small inn the confirmation said "Room Only" and staff handed over a priced breakfast menu, then didn't charge for it. Remove the marker only when the user reports the property confirmed it, or the confirmation itself states the meal. It doesn't lower the overlap check's confidence; it tells the traveler to ask.
 - **`(unverified)`** — append to any item whose only support is reviews older than ~18 months.
 - **When it's written.** On capture, the Includes value rides the same authorized write that adds the `## Bookings` row — no separate confirmation. **Backfilling** an existing row is a Claude-initiated plan update and goes through gate 1 (one confirmation for the batch).
-- **Day-by-day body.** Also place each included meal in its day as a timed line under the accommodation — e.g. `Included at inn: evening wine hour + light dinner ~5:30–6:30 PM — likely included, ask at check-in (brewerygulchinn.com)` — on every night (dinner) or morning (breakfast) the stay covers, minus any `exceptions` the agent reported. This is what feasibility reads as a meal block, and what the artifact renders in the day card.
+- **Day-by-day body.** Also place each included meal in its day as a timed line under the accommodation — e.g. `Included at inn: evening wine hour + light dinner ~6–7 PM — likely included, ask at check-in (source: the inn's website)` — on every night (dinner) or morning (breakfast) the stay covers, minus any `exceptions` the agent reported. This is what feasibility reads as a meal block, and what the artifact renders in the day card.
 - **Tables written before this column existed.** Add the column on the next write to the plan; existing lodging rows start blank and are picked up by backfill.
 - **Plans whose `## Bookings` is a bullet list** (written before the table format). Convert it to the table in the same write as the backfill. Keep every row's ID, confirmation number, and details; move addresses, phone numbers, and history notes into the Item cell rather than dropping them. Propose the conversion with the Includes values under gate 1, saying plainly that it's a format change and nothing is removed.
 
@@ -115,7 +115,7 @@ Format:
 ```markdown
 ## Spending
 
-Trip total **$1,518** of **$3,000** budget · **$1,482** remaining · **$603** due at property · **$233** balance still to be charged.
+Trip total **$1,533** of **$3,000** budget · **$1,467** remaining · **$603** due at property · **$240** balance still to be charged.
 Full breakdown with live formulas: `tokyo-spending.xlsx`.
 *(1 unpriced booking not yet in the total · 1 payment unverified.)*
 ```
