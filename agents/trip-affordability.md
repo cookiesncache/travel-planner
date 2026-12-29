@@ -43,15 +43,15 @@ Some finance apps (Monarch, for one) ask each call for the purpose of the reques
 
 ### Reads
 
-About 5–7 calls. The tool names in brackets are Monarch's, as examples; use the connected app's equivalents.
+About 8–9 calls. The tool names in brackets are Monarch's, as examples; use the connected app's equivalents.
 
 1. **Monthly income and spending,** last 6 complete calendar months, grouped by month, with transfers and credit-card payments left out [`GetCashFlow`, once filtered to income categories and once to expense categories, `group_by_time: month`]. Card payments are transfers of spending already counted; counting them again would double it.
 2. **Recurring bills that aren't monthly** and are forecast between today and departure, such as annual insurance or a quarterly tax payment [`GetRecurring`; ignore its credit-card and loan bill payments for the same reason]. Monthly bills are already in the monthly spending.
-3. **Money already spoken for each month,** for the total and nothing else [`GetGoals`; and `GetRecurring`'s recurring transfers]:
-   - other savings goals' planned monthly contributions, and the linked goal if the trip's savings source is a goal;
-   - recurring transfers out to savings or investment accounts (a retirement account, a brokerage, a savings account).
+3. **Money already spoken for each month,** for the total and nothing else. Transfers aren't spending, so the monthly surplus still holds this money, and it has to be taken out. Work out two totals:
+   - **Goal plans** [`GetGoals`]: other savings goals' planned monthly contributions, and the linked goal if the trip's savings source is a goal. A goal that reports no recent contributions may still be funded by a transfer the app doesn't link to it, so never treat a planned contribution as unfunded on that basis alone.
+   - **Regular transfers** to savings, investments or a loan, read from cash flow as `### Regular transfers` below describes. Don't rely on the app's recurring list for these. It can miss a transfer that happens every month.
 
-   Transfers aren't spending, so the monthly surplus still holds this money; it has to be taken out. Use the **larger** of the two totals, because a goal's plan is often funded by exactly such a transfer, and counting both would count it twice. Say which was larger. A goal that reports no recent contributions may still be funded by a transfer the app doesn't link to it, so never treat a planned contribution as unfunded on that basis alone.
+   Use the **larger** of the two, because a goal's plan is often funded by exactly such a transfer, and counting both would count it twice. Say which was larger.
 4. **A travel line in the traveler's own budget,** if there is one [`GetCategories`, then `GetBudget` from this month to departure]. Decide it by judgment, not by matching words:
    - **Only enabled categories that count in the budget.** Skip disabled ones and ones excluded from the budget.
    - **The one the traveler uses for personal trips,** judged from the category's name and its group: "Travel & Vacation", "Vacation", "Trips", "Holidays" or "Getaways" all qualify. Work travel ("Business Travel & Meals") doesn't, and neither does a category that only names one cost, such as "Flights" or "Hotels", unless nothing broader exists.
@@ -67,9 +67,31 @@ About 5–7 calls. The tool names in brackets are Monarch's, as examples; use th
 
    A category the budget response leaves out has nothing planned, spent or carried over in that month; the app may omit categories with no amount set. A carried-over balance usually appears only on the current month's line (Monarch: `rollover_amount`, with `available_amount` as the balance). If the budget is kept as fixed and flexible spending and the travel category has no allocation of its own, say in `notes` that it draws on the shared flexible budget.
 
-**Fallbacks.** If the app has no cash-flow aggregate, total its transactions per month over the same 6 months yourself, in about 6 reads at most, and say so in `notes`. If it has no recurring bills, goals, or budget data, leave that part out and say so. Never guess a figure the app didn't give you.
+**Fallbacks.** If the app has no cash-flow aggregate, total its transactions per month over the same 6 months yourself, in about 6 reads at most, and say so in `notes`. If it can't report transfers by month, use the transfers in its recurring list [`GetRecurring`] and say in `notes` that the list can miss some. If it has no recurring bills, goals, or budget data, leave that part out and say so. Never guess a figure the app didn't give you.
 
 **Signs.** Report every amount as a positive number of money: income positive, spending positive. Many finance apps, Monarch included, report spending as negative numbers; flip them. If a month's spending comes out negative after that, the signs are backwards, so stop and fix them before computing anything.
+
+### Regular transfers
+
+Work from the money that **left the traveler's everyday accounts**: checking, and any cash or payment-app account they spend from. Use the same 6 months as step 1.
+
+1. Get each account's type [`GetAccounts`].
+2. Get what left the everyday accounts by transfer, per month and payee [`GetCashFlow` with `category_type: transfer`, those accounts only, `group_by_time: month`, `group_by_entity: merchant`].
+3. If a payee's name doesn't say where the money went, look at where transfers landed, per month and account [`GetCashFlow` with `category_type: transfer`, `group_by_time: month`, `group_by_entity: account`]. The same amount arriving in the same month gives you the type of account.
+
+Then sort each payee by where its money went:
+
+| It went to | Count it? | Why |
+|---|---|---|
+| A savings, retirement, brokerage or other investment account | **Yes** | It leaves every month, and it isn't in step 1's spending. |
+| A loan | **Yes** | A loan payment recorded as spending is already in step 1 and doesn't show up here. One recorded as a transfer isn't. |
+| A credit card | No | Step 1 already has the purchases. |
+| Another everyday account, including another household member's | No | It hasn't gone anywhere. |
+| You can't tell | No | Report it as `unplacedTransfers`, so the traveler can say. |
+
+- **Only regular ones count.** Regular means money went there in at least 4 of the 6 months, or in each of the last 3 (a newer habit). Use the median of the months that had it. Leave out one-offs, such as a bonus moved to savings.
+- **Take off what regularly comes back** from the same place, such as a monthly transfer from savings to checking.
+- **Money that never reached an everyday account doesn't count.** A 401(k) contribution taken out of pay was never in the monthly income, so taking it out again would count it twice.
 
 ### Arithmetic
 
@@ -81,6 +103,7 @@ Then, with **months** = whole months from today to departure (count a partial mo
 - **High end** = free(median monthly surplus): what a typical month leaves.
 - **Low end** = free(leanest monthly surplus): what the weakest recent month leaves. Floor it at 0, and say so in `notes` if it hit 0.
 - **Set-aside per month** for each end = (that end − the carried-over balance − a linked goal's saved balance) ÷ months. With a travel line, this is the monthly amount to plan for it.
+- **With transfers you couldn't place:** give the range a second time as `rangeIfUnplacedCounts`, with `unplacedTransfers` added to the regular transfers before you take the larger total. Floor both of its ends at 0. If it comes out the same as the first range, leave it null.
 - **The traveler's figure,** if given: `fits` when it's at or under the low end, `tight` when it's between the low and high ends, `over` when it's above the high end. Give its set-aside too.
 
 The planned travel amount is a share of the same surplus, so it is **shown, never added** to the range.
@@ -91,6 +114,7 @@ State each in one plain line in `notes`, with no advice:
 - **Fewer than 3 months of history:** the estimate is low-confidence.
 - **Nothing left in a typical month:** when the high end is at or below 0 (the median surplus doesn't cover the money spoken for and the bills before departure), say so plainly, with no advice. Return no range (`suggestedRange: null`), no set-aside, and `availableByDeparture: { low: 0, high: 0 }`.
 - **Under a month to departure:** return the range but no set-aside.
+- **Transfers you couldn't place:** say that about that much a month leaves by transfer and may be savings. Never name the payee.
 - **Household figures:** the app may combine several people's accounts. Say the figures are household-wide.
 - **Only new money is counted:** savings already in accounts aren't included unless they're in the travel line's carried-over balance or a linked goal.
 
@@ -134,7 +158,8 @@ Return a structured digest. Its content IS your return value, not a message to t
   history:        { from, to, months },                       // affordability only
   monthlyNet:     { median, min, max },                       // surplus per month, travel spending left out
   irregularBillsBeforeDeparture: { total, count },            // never names
-  spokenFor:      { monthly, goalPlans, recurringTransfers, used: "goalPlans" | "recurringTransfers", goalCount },  // never names
+  spokenFor:      { monthly, goalPlans, regularTransfers, used: "goalPlans" | "regularTransfers", goalCount,
+                    unplacedTransfers | null, transfersFrom: "cash flow" | "recurring list" },            // never names
   travelCandidates: [ name ],                                 // only when several categories are plausible
   travelBudget:   { id, name, plannedMonthly, plannedByDeparture, carriedOver | null, pastSpendExcluded } | null,
   savings:        { kind: "category" | "goal", id, name,
@@ -146,6 +171,7 @@ Return a structured digest. Its content IS your return value, not a message to t
   monthsToDeparture,
   availableByDeparture: { low, high },
   suggestedRange: { low, high } | null,
+  rangeIfUnplacedCounts: { low, high } | null,                // only when unplacedTransfers would change the range
   setAside:       { low, high, stated | null } | null,
   statedFigure:   "fits" | "tight" | "over" | null,
   notes: "..."   // method, coverage, and every edge case above that applies
