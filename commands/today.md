@@ -9,7 +9,7 @@ That reference is the spec; this command doesn't repeat it. Its other references
 
 1. Read `.claude/travel-planner.local.md`. Pick the trip and the briefing day as the reference's `## Which trip, which day` describes. `$ARGUMENTS` may name a trip, `tomorrow`, or a date. If no plan can be found, say so and stop.
 2. Read the plan and its spending file, then give the brief in the reference's order. Keep it to about one phone screen.
-3. The brief writes nothing beyond the reference's status bookkeeping. If the traveler says the day has slipped, or the brief finds a conflict, re-plan the rest of today as the reference describes. Get the traveler's pick in one `AskUserQuestion` first, and never cancel or rebook a booking.
+3. The brief writes nothing beyond the reference's status bookkeeping. If the traveler says the day has slipped, or the brief finds a conflict, re-plan the rest of today as the reference describes. Get the traveler's pick first, in one question, and never cancel or rebook a booking.
 4. Offer the morning schedule only under the reference's conditions.
 
 When this runs from a schedule with no one to answer, give the brief and stop: no questions, no re-planning, no writes.

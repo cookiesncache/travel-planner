@@ -1,6 +1,6 @@
 # Task Checklist Template
 
-Use this as a reference when auditing trip tasks. Map existing tasks against these categories to identify genuine gaps. Scale to trip type and traveler context — not every item applies to every trip.
+Use this as a reference when auditing trip tasks. Map existing tasks against these categories to identify genuine gaps. Scale to the trip type below and to who's traveling (`intake.md` → `## What the answers change`) — not every item applies to every trip.
 
 ## Trip type scoping
 

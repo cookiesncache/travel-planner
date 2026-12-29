@@ -1,6 +1,6 @@
 # Daily Briefing
 
-The in-trip mode. During a trip, the traveler gets one short brief per day: what's on, what's fixed, the weather, money due in person, and what tonight needs. When the day slips, the rest of it gets re-planned. It runs from `/travel-planner:today`, at the start of any session during a trip (SKILL.md Step 1, trip in progress), and optionally on a morning schedule.
+The in-trip mode. During a trip, the traveler gets one short brief per day: what's on, what's fixed, the weather, money due in person, and what tonight needs. When the day slips, the rest of it gets re-planned. It runs from `/travel-planner:today`, at the start of any session during a trip (`intake.md` → `### 4. Route by trip dates`), and optionally on a morning schedule.
 
 Everything it needs is already in the plan, the spending file, and the feasibility rules. The brief **assembles** what the plan holds. It doesn't re-plan the trip, and it never runs the full feasibility or discovery pass.
 
@@ -81,7 +81,7 @@ If the budget runs out, list what wasn't checked rather than skipping it silentl
    - Reorder to remove a backtrack.
    - Swap an outdoor stop for an indoor one. For a swap, you may run `activity-discovery` scoped to today, passing the constraints to preserve.
    - Never propose cutting a must-do anchor or a booked item.
-3. **Ask with one native `AskUserQuestion`.** Offer two or three options plus *Keep the plan as is*. The traveler's pick authorizes the plan change (gate 1).
+3. **Ask once** (`sync-protocol.md` → `## How to ask`). Offer two or three options plus *Keep the plan as is*. The traveler's pick authorizes the plan change (gate 1).
 4. **Apply it.**
    - Strike each dropped stop through in its day and add a `## Cut log` row with its reason code (`itinerary-integration.md`). Late means `time`, shut means `closed`, and rain or cold means `weather`.
    - Re-run the route-order check for the day. This is one of the in-progress exceptions in `feasibility-integration.md` → `## When the check runs`, not a full feasibility pass.
@@ -96,19 +96,19 @@ Re-planning touches only today and, if a cut stop moves, the day it moves to. It
 
 Things the traveler reports during the brief are user-directed changes, written by the usual rules:
 - **A cut:** see re-planning above.
-- **A booking they just made:** the capture write in SKILL.md Step 2 — the plan, `## Bookings`, the spending file, and `## Sync State`.
-- **A front-desk answer about an included meal:** the Includes update in SKILL.md Step 7.
+- **A booking they just made:** the capture write in `itinerary-integration.md` → `## Bookings`: the plan, `## Bookings`, the spending file, and `## Sync State`.
+- **A front-desk answer about an included meal:** the Includes update in `reminder-integration.md` → `## Included-meal heads-up`.
 
 ## Morning briefing on a schedule
 
 When a scheduled-task capability is available (`reminder-integration.md`), **offer once per trip** to run the brief each morning of the trip. Make the offer in Step 7's reminder prompt for an upcoming trip. Otherwise make it at the first brief run for the trip, but only when 3 or more trip days remain. With fewer left, skip it and don't record anything.
 
 - **Time and zone.** Default to 7:00 AM **at the destination**, and confirm the zone. A schedule set in home time fires at the wrong hour on the road.
-- **Confirm before creating.** Use `AskUserQuestion` to name the time, the dates it runs, and what it does, and create it only on a yes. It's a write outside the plan, so it gets the same explicitness as gate 2.
+- **Confirm before creating.** Ask, naming the time, the dates it runs, and what it does, and create it only on a yes. It's a write outside the plan, so it gets the same explicitness as gate 2.
 - **End date.** Bound the schedule to the trip's dates where the capability allows. Otherwise tell the user how to stop it, and have the last day's brief remind them.
 - **Record the answer** on the trip's state-file entry: `daily_briefing: "07:00 JST, Sep 12–20"` or `daily_briefing: declined`. Never re-offer after `declined`. Like scheduled-task reminders it isn't a connector, so it gets no `## Sync State` row.
 - **A scheduled run has no one to answer.** It produces the brief and stops:
-  - no `AskUserQuestion`;
+  - no questions;
   - no re-planning;
   - no writes, including the status bookkeeping.
 

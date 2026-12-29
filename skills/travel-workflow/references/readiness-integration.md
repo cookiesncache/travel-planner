@@ -1,10 +1,10 @@
 # Readiness Integration
 
-The readiness step derives what the traveler must **do, obtain, and pack** before they go — after the itinerary is finalized and pacing/viability-checked. Run by the `trip-readiness` agent, which is read-only; the main thread routes its digest into tasks (Step 6) and reminders (Step 7) through the gates.
+The full instructions for **Step 4**: working out what the traveler must **do, obtain, and pack** before they go, once the itinerary is final and has been through the feasibility check. The read-only `trip-readiness` agent does the work, and it's the **only source of prep actions**, so nothing comes up twice. The main thread routes its digest into tasks (Step 6) and reminders (Step 7) through the gates.
 
 ## When it runs
 
-As **Step 4**, after the feasibility loop has converged on a realistic, enriched plan, and **before** Steps 5–7 (Schedule, Tasks, Reminders). Readiness must see the finalized plan so packing reflects the actual activities chosen, and it must see the feasibility digest so prep actions derive from real itinerary constraints — not from a skeleton.
+After the feasibility loop has settled on a realistic, enriched plan, and **before** Steps 5–7 (Schedule, Tasks, Reminders). Readiness must see the finalized plan so packing reflects the actual activities chosen, and it must see the feasibility digest so prep actions derive from real itinerary constraints — not from a skeleton.
 
 Skip for trips already in progress or fully passed (prep is moot). For a returning user asking "what do I still need to prepare or pack?", run it scoped to what's still ahead.
 
@@ -34,7 +34,7 @@ The feasibility agent emits **constraints** about the itinerary ("a visa is requ
 ## Inputs to pass the agent
 
 - Path to the finalized plan
-- Trip context: trip type, party (incl. kids' ages and minors), pets (travelling), **nationality/passport details**, dietary needs, accessibility needs
+- Trip context: trip type, party (incl. kids' ages and minors), pets (travelling), **nationality/passport details**, origin airport, dietary needs, accessibility needs
 - The **feasibility digest** (all flags, especially weather/safety/legality/route/budget)
 - Path to the `## Sync State` ledger (so already-handled prep items aren't re-raised)
 
@@ -73,7 +73,7 @@ Each item carries a `leadTime` and `suggestedReminderDate` derived from the trip
 The main thread receives the prep digest and routes each item:
 
 1. **Step 6 (Tasks)** — present prep tasks grouped by category from `task-checklist.md` alongside the regular task audit. Items with a `deadline` get a due date; items that are open-ended go into Planning or Pre-Departure. The `taskChecklistCategory` field on each item maps it to the right section.
-2. **Step 7 (Reminders)** — items with `suggestedReminderDate` are offered as time-sensitive reminders (visa application, vaccination, insurance purchase). Gate 2 applies — one native `AskUserQuestion` per batch.
+2. **Step 7 (Reminders)** — items with `suggestedReminderDate` are offered as time-sensitive reminders (visa application, vaccination, insurance purchase). Gate 2 applies: ask once per batch (`sync-protocol.md` → `## How to ask`).
 
 **Reservation tasks** (booking a restaurant, buying a timed-entry ticket flagged by discovery) are **plain Tasks (Step 6), not Readiness items** — they flow from the discovery step's `reservationNeeded` + `availabilityUrgency` fields, not from this agent.
 
@@ -95,6 +95,6 @@ Map each readiness item to a `task-checklist.md` category so the Step 6 audit ca
 | Connectivity | Pre-Departure |
 | Vehicle | Preparation → Transport (road trip) |
 | Pet | Preparation → Pets / Pre-Departure → Pets |
-| Minors | Preparation → Admin / Traveler Context (family) |
+| Minors | Preparation → Admin (and *Family with kids* in `intake.md` → `## What the answers change`) |
 
 Don't invent new categories — map into what `task-checklist.md` already defines. If an item fits two categories, use the one closer to when the action must happen.

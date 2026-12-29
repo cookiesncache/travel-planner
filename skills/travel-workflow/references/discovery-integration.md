@@ -13,7 +13,7 @@ Re-run on request: "find me more to do in X", or inside the feasibility loop whe
 ## Inputs to pass the agent
 
 - Path to the plan file
-- Preference signals from Step 1 intake and the plan's "Traveler Context": **party** (solo/couple/group/family + kids' ages), **pets** (travelling or staying home), **interests**, **travel-style/pace**, **dietary needs**, **accessibility needs**, **must-do anchors**, **budget**
+- Preference signals from intake (`intake.md` → `## What the answers change`): **party** (solo/couple/group/family + kids' ages), **pets** (travelling or staying home), **interests**, **travel-style/pace**, **dietary needs**, **accessibility needs**, **must-do anchors**, **budget**
 - Destinations and dates (exact, so events can be date-bounded)
 - Path to the `## Sync State` ledger (for dedup)
 
@@ -88,7 +88,7 @@ Skip anything matching a `declined`, `untracked`, `cancelled`, or `orphaned` row
 
 ## Multi-select presentation
 
-The main thread presents candidates via one or more native `AskUserQuestion` (`multiSelect: true`) — one prompt per category (Events / Activities / Dining) as the default; sub-chunk by day or destination when the list is large (more than ~6–8 items per prompt is overwhelming).
+The main thread presents the candidates as pick lists (`sync-protocol.md` → `## How to ask`), by default one per category (Events / Activities / Dining). Split a long list by day or destination: more than about 6–8 items at once is overwhelming, and a question card holds fewer than that per question.
 
 Show the key metadata inline so the user can decide without digging: name, why-it-fits, rough cost (over-budget flagged), duration, indoor/outdoor, whether a reservation is needed / urgency to book, the hours for the planned day with their source and age (*"Sat 11–9 · Google, May 2026"*), any `closureSignal` (*"⚠ Apr 2026 review says closed"*), and the access condition for `permit` / `restricted` picks.
 
@@ -117,4 +117,4 @@ When the feasibility check flags a conflict (weather/budget/over-packed) on an i
 - **Scope**: the day and category of the conflict
 - **Constraints to preserve**: the clean flags that must remain satisfied (e.g. "indoor, total ≤ $X for party, ≤ 90 min, in area Y")
 
-The agent returns only candidates that satisfy every passed constraint and excludes anything already surfaced. The main thread caps re-discovery at **two rounds**, then presents an AskUserQuestion with: *Apply this swap / Find different options / Accept as-is and proceed*. "Accept as-is" is always offered from round 1.
+The agent returns only candidates that satisfy every passed constraint and excludes anything already surfaced. The main thread caps re-discovery at **two rounds**, then asks: *Apply the suggested swap / Find different options / Accept as is and go on*. "Accept as is" is always offered from round 1 (`feasibility-integration.md` → `## Running the loop`).

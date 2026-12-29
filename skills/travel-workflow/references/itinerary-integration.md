@@ -1,5 +1,28 @@
 # Itinerary Integration
 
+The full instructions for **Step 2**: building the plan's day-by-day content, and everything that's generated from it.
+
+## Step 2, in order
+
+Build out the plan from what Step 1 gathered, and confirm updates before writing them (gate 1).
+
+1. **Write the plan file.** It's always a named markdown file, such as `tokyo-itinerary.md`, even when an itinerary app is connected and even when the itinerary page is published. Use lowercase, hyphens for spaces, and no special characters. For several destinations, use the first or main one. For a returning user, update the existing files in place; never regenerate them from scratch.
+2. **Give it its standing sections:** `## Bookings` (identity, no amounts), a one-line `## Spending`, and `## Sync State` at the end. Every item carries an inline ID (see `sync-protocol.md`). When the file is first created:
+   - seed `## Sync State` with a `declined` row for anything the user declined during intake, and a `cancelled` row for a booking that turned out to be cancelled;
+   - make sure `.claude/travel-planner.local.md` lists this trip in `trips`, with `active_trip` pointing at it, so later sessions can find it. Append to the list; never overwrite other trips.
+3. **Generate the spending file** next to it: `<dest>-spending.xlsx`, with live formulas (`spending-integration.md`). Regenerate it whenever a booking is confirmed, run the recalc check, and refresh the `## Spending` line. The plan itself never holds a money table.
+4. **Fill in what each stay includes** when a lodging booking is captured: from the brand table, or from the read-only `lodging-intel` agent when the table doesn't match. The same write, with the same authorization, gives the `## Bookings` row its **Includes** value and puts the included meals in the day body as timed lines (see `### Includes` below).
+5. **Publish the itinerary page** by default. Confirm the first publish for each trip, because it uploads the plan and its confirmation numbers (see `## The itinerary artifact` below). If publishing isn't available, say so once and carry on with the markdown file. A trip from before this default gets one offer (`### Migrating an existing trip`).
+6. **Offer the itinerary app,** if one is connected, on top of the file and the page (`## Syncing to a connected itinerary app`).
+7. **Enrich the plan.** Once the baseline exists, run the read-only `activity-discovery` agent and let the user pick from what it finds (`discovery-integration.md`). Then go to Step 3.
+
+**An offline pack stays current.** If the trip's state-file entry records an `offline_pack`, regenerate both PDFs as part of any confirmed change to bookings, stays, fixed times or `## Emergency & contacts`, and say in one line to replace the copy on the phone. They're local files, so this needs no separate confirmation (`offline-pack.md` → `## Keeping it current`). The first pack is made on request (`/travel-planner:offline`, "a printable itinerary", "something to send my mom") or through the offer in Step 1.
+
+**Changes during the trip.**
+- When the traveler drops a stop or downgrades a booking, record it in `## Cut log` with one reason code, and strike it through in its day (see `## Cut log` below).
+- When a day's stops change, re-run the route-order check for that day, and note any `+X min round trip` backtrack before the traveler sets off (`feasibility-integration.md` → `## Route order and backtracks`).
+- When the traveler says the day has slipped, re-plan the rest of it (`daily-briefing.md` → `## Re-planning when the day slips`).
+
 ## Structure
 
 Organize the plan by day. For each day include:
