@@ -22,7 +22,7 @@ Works for any trip type:
 
 Adapts based on who's traveling, whether you have kids, and what's happening with your pets.
 
-🎯 Tell Claude what you enjoy — outdoor adventures, local food scenes, festivals, museums — and it'll search broadly for **events, activities, and dining** matched to your destinations, dates, and who's travelling. You pick from a native checklist; nothing is added unless you select it. Chosen dining feeds the pacing math; fixed-date events become anchors the rest of the plan works around.
+🎯 Tell Claude what you enjoy — outdoor adventures, local food scenes, festivals, museums — and it'll search broadly for **events, activities, and dining** matched to your destinations, dates, and who's travelling. You pick from a checklist; nothing is added unless you select it. Chosen dining feeds the pacing math; fixed-date events become anchors the rest of the plan works around.
 
 🧭 Before you book, it runs a **feasibility and viability check** — travel times (driving, flights, trains, ferries, door-to-door) *and the time meals actually eat*, over-packed days, "sightseeing" days that are really transit, base towns that don't match the day's plan. It also checks **weather** (forecast or historical averages), **budget** (estimated trip total vs your budget), **safety** (advisories and conditions that bear on the itinerary), **legality** (visa and permit requirements for your nationality), and **seasonal route viability** (a pass that's closed in winter isn't just slow — it's impassable). Findings come with sources and concrete rebalancing options. If weather or budget flags an activity you picked, it can find alternatives — indoor, cheaper, or shorter — so you converge on a plan that's *enriched but realistic*, before the hotels are paid for.
 
@@ -61,7 +61,7 @@ Both are made from the plan and marked with the time they were made. When a book
 It only reads your finance app; it never changes a transaction there.
 
 💳 If you've connected a personal-finance app, two more checks are available. **Neither runs unless you say yes or ask.**
-- **Before the trip.** When you haven't named a budget, intake offers in one line to check what fits. If you say yes, it reports how much is free by departure, from your own recent months: from your leanest month to a typical one, after other savings goals and bills due before the trip. It also gives the monthly amount to set aside. If your budget has a travel category, it shows what you've already planned there. You pick the budget, and only that figure is saved; your income and other figures stay in the conversation. It's an estimate from your data, not financial advice.
+- **Before the trip.** When you haven't named a budget, intake offers in one line to check what fits. If you say yes, it reports how much is free by departure, from your own recent months: from your leanest month to a typical one, after what already goes to savings, investments or loans each month and the bills due before the trip. If money leaves by a transfer it can't place, it says so instead of counting it as free. It also gives the monthly amount to set aside. If your budget has a travel category, it shows what you've already planned there. You pick the budget, and only that figure is saved; your income and other figures stay in the conversation. It's an estimate from your data, not financial advice.
 - **Trip savings.** If your budget has a travel category (Monarch's is "Travel & Vacation"), Claude suggests how much to plan there each month and, if you say yes, shows its progress at check-ins before the trip. Without a travel category, you can create a savings goal yourself and tell Claude its name instead. Claude never changes a budget or a goal.
 - **During the trip.** Ask *"how am I doing on budget?"* for road spend so far (food, fuel, fees) on top of your bookings, against your budget. Pending charges are shown separately, since finance apps can lag a day or more. The daily briefing never reads your finance app.
 
@@ -95,7 +95,13 @@ This is used read-only, after the trip, to see what each booking was actually ch
 
 ## ⚙️ Settings
 
-When you enable the plugin, Claude Code asks for a few defaults so you don't have to repeat them on every trip. Every field is optional; leave any blank and the plugin asks for it per trip, as before.
+Set a few defaults once and you won't have to repeat them on every trip. **Installing doesn't ask for them.** To set them in Claude Code, run:
+
+```
+/plugin configure travel-planner@cookiesncache-marketplace
+```
+
+Every field is optional. Leave any blank and Claude asks when a trip needs it. Cowork and chat don't have these settings, so Claude asks there too.
 
 | Setting | Used for |
 |---|---|
@@ -108,37 +114,54 @@ When you enable the plugin, Claude Code asks for a few defaults so you don't hav
 Anything you say about a specific trip wins over a setting, for that trip only. At the start of planning, Claude says in one line which defaults it's using.
 
 Worth knowing:
-- To change a setting, run `/config` (Claude Code 2.1.269 or later), or edit the plugin's entry under `pluginConfigs` in `~/.claude/settings.json`. If you installed before 1.7.0 and weren't asked, set them there.
+- To change a setting later, run the same command, or `/config` (Claude Code 2.1.269 or later). You can also edit the plugin's entry under `pluginConfigs` in `~/.claude/settings.json`.
 - The values are stored as **plain text** in your settings file. They aren't marked sensitive, because a sensitive value can't be read by the plugin's skill. If you'd rather not store your nationality, dietary needs, or accessibility needs, leave them blank.
 
 ---
 
 ## 🔒 How it stays reliable
 
-Two things keep the plan-is-source-of-truth rule reliable — no setup needed:
+Two things keep the plan as the source of truth, with no setup:
 
-- **Confirm before write** — before Claude writes anything to a connected app, it shows you a native prompt listing exactly what it'll create and in which app (one prompt for a whole batch, where you pick which to add). Nothing is written until you approve. This confirmation happens in the conversation, not as a hook.
-- **Sync-back check** *(a built-in hook)* — before Claude finishes a turn, the hook verifies that everything it pushed to or pulled from your apps is recorded back in the travel plan, so the plan never silently drifts behind.
+- **Confirm before write.** Before Claude writes anything to a connected app, it asks you once for the whole batch: exactly what it'll create and in which app, and you pick what goes in. You get a question card where the app has one, and a message with numbered choices where it doesn't. Nothing is written until you answer, and silence never counts as a yes.
+- **Sync-back check.** After trip details go to a connected app, a check runs before Claude finishes. If one of them isn't recorded in your travel plan, Claude is sent back to record it, so the plan doesn't silently fall behind. The check switches on only for those writes. In every other session, and on a trip you don't sync to an app, it never runs.
 
-In sessions where you aren't travel planning, the sync-back hook resolves right away via a fast allow and lets Claude carry on. Your plan file carries a **Sync State** section — a small ledger of what's synced where (and what you've declined, so it's never suggested again).
+Your plan file carries a **Sync State** section: a small ledger of what's synced where, and of what you've declined, so it's never suggested again.
 
 Worth knowing:
-- The sync-back hook runs a quick check at the end of each turn, so it adds a little latency even outside travel planning. If you travel only occasionally, you can disable the plugin between trips and re-enable it when you need it.
+- The first time trip details are about to go to an app, Claude Code may ask whether to use the skill `travel-planner:sync-check`. That's the check above. Choose "don't ask again" to approve it for that folder. If you say no, Claude still records its changes, just without the automatic check.
 - The plugin keeps a small state file at `.claude/travel-planner.local.md` in your project so it can find your trip across sessions. If the project is a git repository, add `*.local.md` to `.gitignore`.
-- After installing or updating the plugin, start a fresh session — hooks load at session start.
 
 ---
 
 ## 📥 How to install
 
-- Claude Desktop — Add a marketplace from the GitHub repository `cookiesncache/claude-plugins`, then install "Travel planner"
-- Claude Code (CLI) — [Add the marketplace](https://code.claude.com/docs/en/discover-plugins#add-from-github) `cookiesncache/claude-plugins`, then [install the plugin](https://code.claude.com/docs/en/discover-plugins#install-plugins) `travel-planner@cookiesncache-marketplace`
+**On your Claude account,** for claude.ai, the desktop app, Cowork and Claude Code: open [your plugins page](https://claude.ai/customize/plugins), select **Add → Add marketplace**, enter `cookiesncache/claude-plugins`, and add "Travel planner".
+
+**In Claude Code only,** run this in a session (2.1.275 or later):
+
+```
+/plugin install travel-planner --marketplace cookiesncache/claude-plugins
+```
+
+Or run this in your terminal (2.1.292 or later):
+
+```
+claude plugin install travel-planner --marketplace cookiesncache/claude-plugins
+```
+
+On an older version, [add the marketplace](https://code.claude.com/docs/en/plugins/install#add-a-marketplace) `cookiesncache/claude-plugins` first, then install `travel-planner@cookiesncache-marketplace`.
+
+Then start a new session so the plugin loads. To save your home airport and other defaults, see **Settings** above.
 
 ---
 
 ## 🔄 How to update
 
-For update instructions, see the [official docs](https://code.claude.com/docs/en/discover-plugins#configure-auto-updates). Auto-update can be enabled per marketplace via `/plugin` → **Marketplaces** → select the marketplace → **Enable auto-update**.
+- **On your Claude account:** on [your plugins page](https://claude.ai/customize/plugins), choose **Check for updates** for the marketplace. You can also turn on **Sync automatically** there.
+- **In Claude Code:** run `claude plugin update travel-planner@cookiesncache-marketplace` in your terminal. To get updates on their own, run `/plugin`, open **Marketplaces**, select the marketplace, and turn auto-update on ([details](https://code.claude.com/docs/en/plugins/install#keep-plugins-updated)).
+
+These are two separate copies, so update the one you use. Then start a new session so the new version loads.
 
 ---
 

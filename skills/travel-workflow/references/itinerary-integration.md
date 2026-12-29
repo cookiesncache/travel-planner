@@ -84,7 +84,7 @@ What the traveler needs when something goes wrong, written into the plan right a
 
 ## Bookings
 
-The plan holds booking **identity** here — no amounts. This is the dedup anchor (email confirmations match its `Confirmation #` column), the Stop hook's check target, and what the agents read. The money — amounts, totals, budget — lives in the standalone spending file (see `## Spending` below and `spending-integration.md`).
+The plan holds booking **identity** here — no amounts. This is the dedup anchor (email confirmations match its `Confirmation #` column), what the sync-back check looks for, and what the agents read. The money — amounts, totals, budget — lives in the standalone spending file (see `## Spending` below and `spending-integration.md`).
 
 Whenever a booking is captured to the plan (from email, user input, or a connector), add a row. Adding the row is part of the same plan write that captured the booking — it carries the same authorization, so no separate confirmation is needed beyond what already approved capturing the booking. The same write also adds the booking's spending-file row and its Sync State row.
 
@@ -168,7 +168,7 @@ The offline pack's traveler copy is the one exception, and a narrow one. It show
 - **One artifact per trip, updated in place** — never a new page per change. Record its URL under the trip's `itinerary_artifact` in the state file (see `sync-protocol.md`) so later sessions refresh the same page.
 - **Title it after the trip** — e.g. *Tokyo — 12–20 Sep 2026*.
 - **Refresh at checkpoints, not on every keystroke.** A styled page costs real output tokens. Refresh after a batch of confirmed changes settles (end of discovery, end of the feasibility loop, after an import), whenever the user asks, and always before they share it. **If the artifact has been shared, tighten to every confirmed change** — a stale page someone else is reading is worse than no page.
-- **It is a view, not a store.** Never let the artifact hold a fact that exists nowhere else. `## Sync State` stays in the markdown file only: the Stop hook reads the file, not the page, and sync history has to survive a session that never publishes.
+- **It is a view, not a store.** Never let the artifact hold a fact that exists nowhere else. `## Sync State` stays in the markdown file only: the sync-back check looks at the file, not the page, and sync history has to survive a session that never publishes.
 
 ### Availability — and what to do without it
 
