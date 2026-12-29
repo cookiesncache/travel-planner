@@ -1,6 +1,32 @@
 # Reminder Integration
 
-Set reminders for time-sensitive prep tasks (e.g. visa application, flight check-in). Only set reminders the user confirms.
+The full instructions for **Step 7**: once the task list is settled, offer reminders for the tasks that are time-sensitive, such as a visa application or a flight check-in. Only set reminders the user confirms.
+
+## Step 7, in order
+
+1. **Pick what's worth a reminder.**
+   - **Trip ahead or under way:** tasks still to come, such as upcoming check-ins and outstanding bookings. Leave out pre-departure prep whose time has passed.
+   - **Trip over:** Follow-up tasks with a deadline, such as an insurance claim window or an equipment return date.
+   - **No dates yet:** skip this step, and offer to come back once the plan has dates.
+2. **Choose the capability** (`## Choosing the capability` below).
+3. **Ask once for everything** (gate 2; `sync-protocol.md` → `## How to ask`), naming each reminder and the app it goes in. Put the included-meal heads-ups and the morning briefing offer in the same question. Set only what the user selects.
+4. **Record them.**
+   - A reminder set in a connected app gets a `## Sync State` row.
+   - One the user left out gets an `export-declined` row, so it isn't offered again every session (see `sync-protocol.md`).
+   - A scheduled-task reminder goes in the plan body instead (see the end of this file).
+
+## Included-meal heads-up
+
+For each lodging whose Includes value lists a meal or a meal-replacing reception, offer a reminder for the **day before check-in**. Name the meal and its window, and say **exactly what to ask the front desk**, from `lodging-intel`'s `frontDeskQuestion`. For example:
+
+> *"Tomorrow: Example Harbor Inn likely includes a light dinner ~6–7 PM and breakfast — no need to book dinner out. At check-in, ask: 'Is the evening light dinner included in our rate, and what time is it served? And breakfast?' A menu with prices doesn't mean you'll be charged — ask before assuming."*
+
+- **When the traveler reports the answer,** update Includes as a user-directed change: drop the `[likely included — confirm at check-in]` marker, or correct the value.
+- **Whenever a session runs during a trip,** mention any included meal for today or tomorrow in its summary.
+
+## Morning briefing
+
+For a dated trip with no `daily_briefing` value in the state file, when a scheduled-task capability is available, add one more option to the same question: run the daily briefing each morning of the trip, at a time in the destination's zone. Record the answer either way. See `daily-briefing.md` → `## Morning briefing on a schedule`.
 
 ## Available reminder capabilities
 

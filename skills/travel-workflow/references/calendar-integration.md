@@ -1,10 +1,10 @@
 # Calendar Integration
 
-The calendar is a bidirectional sync target for the travel plan (the source of truth). Export the plan's dated items as events; import existing trip events back into the plan. Gates and Sync State recording: see `sync-protocol.md`. If multiple calendar tools are connected, ask the user which to use before proceeding and record the choice in the state file.
+The full instructions for **Step 5**. The calendar syncs both ways with the travel plan, which stays the source of truth. Export the plan's dated items as events, and import existing trip events back into the plan. Gates and Sync State recording: see `sync-protocol.md`. If multiple calendar tools are connected, ask the user which to use before proceeding and record the choice in the state file.
 
 ## What to Export
 
-This governs **Step 5 itinerary export** — what trip *content* becomes calendar events. Before creating any events, present them in one native `AskUserQuestion` (gate 2) naming what will be created and in which calendar, and create only the ones the user selects — see `sync-protocol.md`. Create calendar events only for the following:
+This governs **Step 5 itinerary export** — what trip *content* becomes calendar events. Before creating any events, ask once for the whole batch (gate 2), naming each event and the calendar, and create only the ones the user selects (`sync-protocol.md` → `## How to ask`). Create calendar events only for the following:
 
 - **Trip block** — a single event spanning the full trip (departure to return); specific times if known, otherwise all-day. Title: destination(s) — e.g. "Tokyo & Kyoto" or "Coast Road Trip".
 - **Flights** — one event per leg, spanning that leg's departure to arrival; origin airport as location, destination airport plus airline and flight number in the description. A multi-leg or connecting itinerary gets a separate event for each leg.

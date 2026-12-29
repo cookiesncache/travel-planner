@@ -3,7 +3,7 @@ description: Check in on an existing trip — reconciles connectors and email ag
 argument-hint: [optional: which trip, e.g. "Tokyo"]
 ---
 
-Resume an **existing** trip. Engage the `travel-planner:travel-workflow` skill on the **returning user** path (Step 1 → returning-user reconcile):
+Resume an **existing** trip. Engage the `travel-planner:travel-workflow` skill and follow the **returning user** path in its `references/intake.md`:
 
 1. Read `.claude/travel-planner.local.md` to locate the plan. If `$ARGUMENTS` names a trip, use that one; otherwise use `active_trip`. If no plan can be found, say so before doing anything.
 2. Reconcile **both directions**: run the read-only `booking-intel` agent for new/changed email bookings, fill any blank lodging Includes value from `references/lodging-brands.md`, running `lodging-intel` once, batched, for the properties it doesn't match, and diff each connected tool against the plan's `## Sync State`.

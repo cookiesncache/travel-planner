@@ -1,12 +1,22 @@
 # Task App Integration
 
+The full instructions for **Step 6**: bring in tasks from the connected app, find what's missing, and keep the plan and the app in step.
+
+## Step 6, in order
+
+1. **Import** from the task app, if one is connected. For a returning user that includes status changes to tasks already in the plan (`## Auditing Tasks` below). For a first-time user, Step 1 already loaded what the app holds.
+2. **Find the real gaps.** Compare the plan's tasks with `task-checklist.md`, scoped to the trip type and the travelers (`intake.md` → `## What the answers change`). Leave out anything the user said is done. Suggest a task only when it's **neither done nor already in the plan**. After a trip, check the Follow-up category only.
+3. **Present the gaps grouped by category,** and add the ones the user confirms to the plan.
+   - When "Share itinerary and emergency contacts" or "Save copies of key documents" comes up for a trip with bookings, mention that the offline pack covers both, unless the state file already records the pack as made or `declined` (`offline-pack.md`).
+4. **Export** the confirmed tasks to the task app, if one is connected, and record them (gate 2; see `sync-protocol.md`).
+
 **Source of truth:** tasks always live in the travel plan (`## Tasks` + `## Sync State`). The connected task app is the live mirror — never the source of truth. Any other appearance of the task list (an exported doc, a shared note, a printed checklist) is a generated, labeled snapshot, not a separately-maintained copy. See `itinerary-integration.md` → "Tasks in deliverables" for the rule on what to embed in deliverables.
 
 If a task app is connected, keep the plan and task app in sync: export plan tasks to the app, import any app tasks not yet in the plan. If no task app is connected, tasks stay in the plan only. Gates and Sync State recording: see `sync-protocol.md`.
 
 ## Finding the Right App
 
-Check whether a task management tool is connected before proceeding with any sync operations. If none is connected, task work stays in the plan only — skip the rest of this file.
+Check whether a task management tool is connected before proceeding with any sync operations. If none is connected, tasks stay in the plan only: do the audit under `## Auditing Tasks`, add what the user confirms to the plan, and skip the import and the export.
 
 Identify which task management tool is connected. Common options: Todoist, Things, Apple Reminders, Asana, TickTick. Use whichever is available. If multiple are connected, ask the user which they'd like to use for this trip, and record the choice in the state file (see `sync-protocol.md`).
 
@@ -16,11 +26,11 @@ Search for an existing project matching the trip (by destination name, "trip", "
 
 ## Auditing Tasks
 
-**Step 1 — Import first.** Before auditing, complete the import from the task app into the plan: pull any tasks that exist in the app but aren't yet in the plan, preserving their completion status (completed tasks are added as closed, not open). **Fetch both open *and* completed/closed tasks** — use the app's completed-task listing alongside the open list, so a task finished in the app isn't mistaken for one that was deleted (a closed task missing from an open-only read must never be marked `orphaned` — see `sync-protocol.md`). A task whose remote ID already appears in the plan's Sync State is already imported — only its status may need reconciling. Also sync status changes for tasks already in both places — if a task is open in the plan but completed in the app, update the plan's status to match. Batch all status changes into a single summary and ask for one confirmation before writing (gate 1 — see `sync-protocol.md`); record imports and status changes in Sync State as part of the same write. This must be finished before gap analysis begins.
+**First, import.** Before auditing, complete the import from the task app into the plan: pull any tasks that exist in the app but aren't yet in the plan, preserving their completion status (completed tasks are added as closed, not open). **Fetch both open *and* completed/closed tasks** — use the app's completed-task listing alongside the open list, so a task finished in the app isn't mistaken for one that was deleted (a closed task missing from an open-only read must never be marked `orphaned` — see `sync-protocol.md`). A task whose remote ID already appears in the plan's Sync State is already imported — only its status may need reconciling. Also sync status changes for tasks already in both places — if a task is open in the plan but completed in the app, update the plan's status to match. Batch all status changes into a single summary and ask for one confirmation before writing (gate 1 — see `sync-protocol.md`); record imports and status changes in Sync State as part of the same write. This must be finished before gap analysis begins.
 
 After the import completes, **check for divergence**: tasks in the plan's `## Tasks` with no matching `synced` row in Sync State (never exported), and tasks in the connector project with no matching plan row (imported above, or still missing). Surface any divergence in a brief summary before the audit — e.g. *"3 plan tasks were never exported to Todoist; 1 Todoist task has no plan entry."* This is the staleness signal; the user decides whether to export the missing rows now or leave them.
 
-**Step 2 — Audit.** With the plan now reflecting all known tasks, map them against `task-checklist.md`. For post-trip sessions, scope the audit to the Follow-up category only. Identify which categories have no coverage and present gaps clearly grouped by category. Explain why each gap matters in the context of the specific trip type — don't just list missing tasks.
+**Then audit.** With the plan now reflecting all known tasks, map them against `task-checklist.md`. For post-trip sessions, scope the audit to the Follow-up category only. Identify which categories have no coverage and present gaps clearly grouped by category. Explain why each gap matters in the context of the specific trip type — don't just list missing tasks.
 
 Example output format:
 
@@ -30,7 +40,7 @@ Example output format:
 
 ## Suggesting and Adding Tasks
 
-Always present suggestions before creating anything: put them in one native `AskUserQuestion` (gate 2) naming the tasks and the target app, and create only the ones the user selects — see `sync-protocol.md`. Group by category. Skip suggestions clearly irrelevant to the trip type.
+Always present suggestions before creating anything: ask once for the batch (gate 2), naming the tasks and the target app, and create only the ones the user selects (`sync-protocol.md` → `## How to ask`). Group by category. Skip suggestions clearly irrelevant to the trip type.
 
 When the user confirms, create tasks with:
 - A clear, action-oriented title

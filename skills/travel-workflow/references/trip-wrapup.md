@@ -9,7 +9,7 @@ Closing out a trip that has ended. Four parts, each confirmed on its own:
 
 Then the trip is marked `done`.
 
-It runs from `/travel-planner:wrapup`, from a check-in on a trip whose dates have passed (SKILL.md Step 1), and when the traveler says *"I'm back, let's wrap up my trip"*.
+It runs from `/travel-planner:wrapup`, from a check-in on a trip whose dates have passed (`intake.md`), and when the traveler says *"I'm back, let's wrap up my trip"*.
 - **Never wrapped up.** A plan with no `## Trip summary` hasn't been wrapped up, whatever its `status` says, so run every part, 1 through 5.
 - **Re-running.** It can be re-run later, for example when a refund posts or a statement arrives. Run only the parts the traveler asks for. Actuals merge by key, so nothing is logged twice.
 
@@ -33,7 +33,7 @@ Give it the plan, the spending file, the home currency, the trip dates, the Trip
   - Name how many bookings were counted that way, so the figure isn't read as fully observed.
 - **Bookings that need a look.** List each booking that `differs`, is `not found`, is a `duplicate?`, or is `partial`, with both figures and the visible reason. Example: *"Example Harbor Inn: charged $300 against $150 booked. The charge covers both of you; $150 was your share."* Say "no reason visible" when there isn't one.
 - **Money still expected.** List each refund or balance that hasn't posted, with what was promised and when.
-- **Can't tell.** Put the `needsReview` items in one `AskUserQuestion` (`multiSelect: true`): *"Which of these were part of the trip?"*
+- **Can't tell.** Put the `needsReview` items in one pick list: *"Which of these were part of the trip?"* (`sync-protocol.md` → `## How to ask`)
 
 **Check the signs before writing.** Charges are positive and money back is negative (see `spending-integration.md` → `## Actuals`). A digest whose total is negative has its signs backwards, so flip them. The script refuses a negative trip total.
 

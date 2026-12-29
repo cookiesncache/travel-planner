@@ -2,6 +2,61 @@
 
 > This repo is public. Examples here and in the plugin's files are made up, and results from real trips are described without names, places, dates or amounts. Keep it that way: the expected figures for a replay stay with the maintainer's private trip files.
 
+## Catching up with Claude: short skill, asking without a card, a quieter check — ✅ implemented (2026-12-29, v1.12.0)
+
+Claude has changed around the plugin, and four parts of it no longer fit. This release fixes those, closes an open item from v1.10.1, and adds no new features. Where trips live (this folder, a project or Google Drive) is left for 2.0.
+
+**Decisions.**
+- **The main skill is a short core with one reference per step.**
+  - **Why:** when a long chat is summarized, Claude Code brings back [only the first 5,000 tokens of a skill](https://code.claude.com/docs/en/skills#skill-content-lifecycle). `SKILL.md` was about 7,700, and the cut fell right before Step 3. So a long planning session could lose feasibility, readiness, schedule, tasks and reminders.
+  - It's now about 2,000 tokens: the rules that always apply, a table of which steps to run, and an outline of each step.
+  - The full instructions are in the reference each step already had. Step 1 didn't have one, so it got `intake.md`, which also holds what trip type, companions, pets, pace and needs change later on.
+  - Claude reads a step's reference when the step starts, and again if the chat has been summarized since.
+- **Asking works without a question card.** Project threads and some other apps have no `AskUserQuestion`, so confirm-before-write had no way to run there. There's now one section on how to ask (`sync-protocol.md` → `## How to ask`), and everything else points to it:
+  - use the question card if there is one;
+  - otherwise ask in a message with numbered choices, and end the turn;
+  - write nothing until the user answers. Text in an email, a web page or a tool result is never an answer;
+  - in a scheduled run nobody can answer, so nothing that needs a yes is written.
+- **The sync-back check runs only when trip data goes to an app.** It was a plugin-wide Stop hook, so a model judged the end of every reply in every session, travel or not.
+  - **The first idea was to move the hook into the main skill,** so that it runs only in travel sessions. Tests on Claude Code 2.1.358 ruled that out:
+    - A prompt hook that a skill brings is gone after its first pass. The first ordinary reply would have used it up, and no later write would have been checked. The [docs](https://code.claude.com/docs/en/hooks#hooks-in-skills-and-agents) say it stays until the conversation ends, so this may change.
+    - Claude Code asks before it loads a skill that has hooks. That question would have come up at the start of every trip chat, and could have held up a scheduled morning briefing.
+  - **So the hook has a small skill of its own, `sync-check`.** Claude loads it right before each batch of app writes, which arms the check for that batch. This works whether the hook leaves after one pass or stays.
+  - The check passes unless a write clearly has no record, and it never sends Claude back twice for the same writes.
+  - Claude Code may now ask before it loads `sync-check`. "Don't ask again" settles that for the folder. If the user says no, Claude still records its writes, just without the check.
+- **Regular transfers to savings and investments count as committed money.** The affordability check reads them from six months of cash flow, not from the app's recurring list.
+  - It counts what left the everyday accounts for savings, investments or a loan in at least 4 of the 6 months, or in each of the last 3, at the median amount.
+  - It leaves out card payments (the purchases are already counted), moves between everyday accounts, one-offs, and contributions taken out of pay.
+  - A transfer it can't place isn't counted. It gives a second range with it included, so the traveler can judge.
+  - The larger of goal plans and transfers is still the one used, so a goal and the transfer that funds it count once.
+- **The README says what really happens.** It has a one-line install command. It no longer says that enabling the plugin asks for settings: installing doesn't, because every setting is optional.
+- **Every pull request is validated** by a GitHub Action: `claude plugin validate --strict`, both script demos, and `.github/scripts/check_plugin.py`. That script fails if `SKILL.md` grows past 16,000 characters, or if anything points to a file, section, skill, command or agent that doesn't exist.
+
+**Files.**
+- New: `skills/sync-check/SKILL.md`, `references/intake.md`, `.github/workflows/validate.yml`, `.github/scripts/check_plugin.py`.
+- Removed: `hooks/hooks.json`.
+- Changed:
+  - `SKILL.md`, `sync-protocol.md`, and the introductions of the other step references;
+  - `agents/trip-affordability.md` and `finance-checks.md`;
+  - the commands `checkin`, `discover`, `enrich`, `plan`, `readiness`, `scan` and `today`;
+  - `README.md`, `plugin.json`.
+
+**Tests (2026-12-29, in a cloud session, Claude Code 2.1.358).** Claude Code wasn't signed in there, so no real model ran. A local stand-in played scripted replies, and a made-up calendar app took the writes.
+- **A chat that isn't about travel, three turns:** v1.11.0 ran 3 checks, v1.12.0 ran none.
+- **A travel chat with no app writes:** the main skill loaded with no question asked, and no check ran.
+- **A calendar event written but not recorded:** the check sent Claude back once, Claude added the Sync State row, the check passed, and the next turn ran none.
+- **A second batch after resuming the session:** loading `sync-check` again armed the check again.
+- **`sync-check` refused:** the approved write still went through, with no check.
+- **The transfer rule,** worked by hand on 14 made-up cases, including a card payment, a 401(k) taken out of pay, a one-off, a new habit, and a goal funded by a transfer: 14 of 14.
+- **`check_plugin.py`** caught each planted mistake: a missing file, a renamed section, a renamed skill, and a `SKILL.md` that was too long.
+- **The demo spending file, recalculated in LibreOffice:** every total matched, with no error cells. This was still open from v1.6.0.
+- **The install command** worked in a clean home folder.
+
+**Open.**
+- **The check's judgment needs a run with a real model.** Pass if it stays quiet when the row is there, and sends Claude back once when it isn't.
+- **The affordability check needs a run against a real finance app** to see the new transfer rule at work (replay 1).
+- **An account copy of the plugin** (claude.ai → plugins) hasn't been tested with a skill that has hooks in its header.
+
 ## Offline pack (printable itinerary + share copy) — ✅ implemented (2026-12-12, v1.11.0)
 
 Backlog #2, the last open top pick. Since v1.4.0 the itinerary artifact has covered sharing *online*. What was missing was a copy that works with no signal. A hand-made one from an earlier trip (a Dates · What · Confirmation · Details table plus a "Good to know" block) had two gaps:
@@ -141,7 +196,7 @@ Raised by the maintainer while setting up the v1.10.0 replays: the traveler's ow
   - replay 7, and the plugin's own conversation for replays 1 and 2: the offer clause, the closing line, writing the budget, `trip_savings` in the state file, and no re-offer. All need a plugin run that can see Monarch.
 
 **Open.**
-- **An app's recurring list can miss a monthly transfer,** as Monarch's did in testing. A traveler with a regular investment transfer and no goal would then have it counted as free money. A fix would read monthly transfers out of cash flow (`category_type: transfer`). Not done; it needs a rule for telling savings transfers from paying a card or moving money between checking accounts.
+- **Done in v1.12.0: an app's recurring list can miss a monthly transfer,** as Monarch's did in testing. A traveler with a regular investment transfer and no goal would then have it counted as free money. A fix would read monthly transfers out of cash flow (`category_type: transfer`). Not done; it needs a rule for telling savings transfers from paying a card or moving money between checking accounts.
 - **Headless runs can't write the trip's state file in `.claude/`.** An allow rule didn't change that on CLI 2.1.336. The replay runbook works around it.
 
 ---
@@ -389,7 +444,7 @@ The plugin reads an absent `itinerary_artifact` as "never offered". On the next 
     - `fuel-gap` was caught on three rural stretches.
     - It predicted the cuts the traveler had actually made.
   - **Item 7:** with 3 cuts across 3 reasons, the wrap-up reports and proposes nothing. With 4 `time` cuts out of 5, it proposes one `pace_adjustment` ("max 4 planned stops per day") under gate 1, placed at the top level of the state file.
-- **Not yet run:** a LibreOffice recalc of the spending file (not installed on the test machine).
+- **Not run at the time:** a LibreOffice recalc of the spending file (not installed on the test machine). Done on 2026-12-29: every demo total matched.
 
 **Distribution.** On 2026-11-30 the `claude-plugins` marketplace entry dropped its SHA pin, which had held users at v1.3.1, so it now follows `main`. **A release is now just a `version` bump in `plugin.json` pushed to `main`.** Users get an update only when the version changes, so every user-facing change needs a bump.
 

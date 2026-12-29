@@ -1,5 +1,28 @@
 # Itinerary Integration
 
+The full instructions for **Step 2**: building the plan's day-by-day content, and everything that's generated from it.
+
+## Step 2, in order
+
+Build out the plan from what Step 1 gathered, and confirm updates before writing them (gate 1).
+
+1. **Write the plan file.** It's always a named markdown file, such as `tokyo-itinerary.md`, even when an itinerary app is connected and even when the itinerary page is published. Use lowercase, hyphens for spaces, and no special characters. For several destinations, use the first or main one. For a returning user, update the existing files in place; never regenerate them from scratch.
+2. **Give it its standing sections:** `## Bookings` (identity, no amounts), a one-line `## Spending`, and `## Sync State` at the end. Every item carries an inline ID (see `sync-protocol.md`). When the file is first created:
+   - seed `## Sync State` with a `declined` row for anything the user declined during intake, and a `cancelled` row for a booking that turned out to be cancelled;
+   - make sure `.claude/travel-planner.local.md` lists this trip in `trips`, with `active_trip` pointing at it, so later sessions can find it. Append to the list; never overwrite other trips.
+3. **Generate the spending file** next to it: `<dest>-spending.xlsx`, with live formulas (`spending-integration.md`). Regenerate it whenever a booking is confirmed, run the recalc check, and refresh the `## Spending` line. The plan itself never holds a money table.
+4. **Fill in what each stay includes** when a lodging booking is captured: from the brand table, or from the read-only `lodging-intel` agent when the table doesn't match. The same write, with the same authorization, gives the `## Bookings` row its **Includes** value and puts the included meals in the day body as timed lines (see `### Includes` below).
+5. **Publish the itinerary page** by default. Confirm the first publish for each trip, because it uploads the plan and its confirmation numbers (see `## The itinerary artifact` below). If publishing isn't available, say so once and carry on with the markdown file. A trip from before this default gets one offer (`### Migrating an existing trip`).
+6. **Offer the itinerary app,** if one is connected, on top of the file and the page (`## Syncing to a connected itinerary app`).
+7. **Enrich the plan.** Once the baseline exists, run the read-only `activity-discovery` agent and let the user pick from what it finds (`discovery-integration.md`). Then go to Step 3.
+
+**An offline pack stays current.** If the trip's state-file entry records an `offline_pack`, regenerate both PDFs as part of any confirmed change to bookings, stays, fixed times or `## Emergency & contacts`, and say in one line to replace the copy on the phone. They're local files, so this needs no separate confirmation (`offline-pack.md` → `## Keeping it current`). The first pack is made on request (`/travel-planner:offline`, "a printable itinerary", "something to send my mom") or through the offer in Step 1.
+
+**Changes during the trip.**
+- When the traveler drops a stop or downgrades a booking, record it in `## Cut log` with one reason code, and strike it through in its day (see `## Cut log` below).
+- When a day's stops change, re-run the route-order check for that day, and note any `+X min round trip` backtrack before the traveler sets off (`feasibility-integration.md` → `## Route order and backtracks`).
+- When the traveler says the day has slipped, re-plan the rest of it (`daily-briefing.md` → `## Re-planning when the day slips`).
+
 ## Structure
 
 Organize the plan by day. For each day include:
@@ -61,7 +84,7 @@ What the traveler needs when something goes wrong, written into the plan right a
 
 ## Bookings
 
-The plan holds booking **identity** here — no amounts. This is the dedup anchor (email confirmations match its `Confirmation #` column), the Stop hook's check target, and what the agents read. The money — amounts, totals, budget — lives in the standalone spending file (see `## Spending` below and `spending-integration.md`).
+The plan holds booking **identity** here — no amounts. This is the dedup anchor (email confirmations match its `Confirmation #` column), what the sync-back check looks for, and what the agents read. The money — amounts, totals, budget — lives in the standalone spending file (see `## Spending` below and `spending-integration.md`).
 
 Whenever a booking is captured to the plan (from email, user input, or a connector), add a row. Adding the row is part of the same plan write that captured the booking — it carries the same authorization, so no separate confirmation is needed beyond what already approved capturing the booking. The same write also adds the booking's spending-file row and its Sync State row.
 
@@ -145,7 +168,7 @@ The offline pack's traveler copy is the one exception, and a narrow one. It show
 - **One artifact per trip, updated in place** — never a new page per change. Record its URL under the trip's `itinerary_artifact` in the state file (see `sync-protocol.md`) so later sessions refresh the same page.
 - **Title it after the trip** — e.g. *Tokyo — 12–20 Sep 2026*.
 - **Refresh at checkpoints, not on every keystroke.** A styled page costs real output tokens. Refresh after a batch of confirmed changes settles (end of discovery, end of the feasibility loop, after an import), whenever the user asks, and always before they share it. **If the artifact has been shared, tighten to every confirmed change** — a stale page someone else is reading is worse than no page.
-- **It is a view, not a store.** Never let the artifact hold a fact that exists nowhere else. `## Sync State` stays in the markdown file only: the Stop hook reads the file, not the page, and sync history has to survive a session that never publishes.
+- **It is a view, not a store.** Never let the artifact hold a fact that exists nowhere else. `## Sync State` stays in the markdown file only: the sync-back check looks at the file, not the page, and sync history has to survive a session that never publishes.
 
 ### Availability — and what to do without it
 

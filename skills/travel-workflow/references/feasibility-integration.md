@@ -1,15 +1,30 @@
 # Feasibility Integration
 
-A pre-booking pacing review of the draft itinerary, run by the `feasibility-check` agent. The agent is **read-only** — it never writes the plan or a connector and never books. It does the per-leg estimation and flagging; this file defines the rules it applies and how the workflow invokes it.
+The full instructions for **Step 3**: a check of the draft itinerary before anything is booked, run by the `feasibility-check` agent. The agent is **read-only**: it never writes the plan or a connector, and never books. It estimates each leg and flags problems; this file defines the rules it applies and how the workflow runs it.
 
 ## When the check runs
 
-As **Step 3**, immediately after the day-by-day plan exists (Step 2) and **before** Steps 5–7 (scheduling, task sync, reminders) and before the user books — never only after bookings are confirmed. Once transport and lodging are booked, the cheap fixes (rebalance nights, change base towns, swap a leg's mode) are gone and the trip is stuck in whatever shape it was booked in.
+Right after the day-by-day plan exists (Step 2), and **before** Steps 5–7 (scheduling, task sync, reminders) and before the user books. **Those steps wait for it:** don't export to a calendar, sync tasks or set reminders until the plan has been checked and the user has rebalanced it or accepted the trade-offs. Once transport and lodging are booked, the cheap fixes (rebalance nights, change base towns, swap a leg's mode) are gone, and the trip is stuck in whatever shape it was booked in.
 
 - **Any trip with inter-stop travel** — a road trip, or a multi-destination trip by car, flight, train, or ferry — run automatically.
 - **Single-base city break** (no inter-stop travel) — offer it; run a lighter pacing pass (intra-day load and local transfer/airport times), but **still run the non-pacing dimensions** (weather, budget, safety, legality) — they apply regardless of how many bases the trip has.
 - **Returning user, already booked** (trip still upcoming) — still run, but frame findings as *manage-only* (reset expectations, minor trims) and note that pre-booking was the time to fix.
 - **Trip in progress or already passed** — skip; pacing is moot once travel is underway. **Exceptions** for the remaining days of an in-progress trip: the `included-meal-overlap` check (see `### Included lodging meals`), and the route-order / `backtrack` check on any day whose stops change (see `## Route order and backtracks`) — both were real misses made mid-trip. The daily briefing also applies this file's rules to **today only** (hard deadlines, meal blocks, sunset, weekday hours) when it builds the day and re-plans it (see `daily-briefing.md`).
+
+## Running the loop
+
+1. **Run the `feasibility-check` agent on the enriched plan.** Give it:
+   - the plan file;
+   - the trip context: party, pace preference, any saved `pace_adjustment` from the state file, accessibility needs, must-do anchors, nationality, origin airport, budget;
+   - the spending file: its path and the Trip budget value.
+
+   It checks pacing, route order and backtracks, weather, budget, safety, legality, seasonal routes, opening hours on each day's actual weekday, and fixed windows (sunset, airport and rental hours, fuel stops) across all days. It returns findings with confidence and sources.
+2. **Present the findings by day,** each with its confidence, its source, and at least one concrete way to rebalance (see `## Rebalancing options`). When the fix is to swap an activity or a dining pick, you may run `activity-discovery` again for that slot. Pass it the day scope and the **constraints to preserve**, meaning the clean flags that must stay satisfied, so a swap can't bring back a problem the loop just cleared.
+3. **Apply what the user chooses:** the swap, their own change, or the plan as it is. Write any change under gate 1. If it affects other days, run the agent again, passing the scope (the day or slot) and the clean flags to preserve. A re-check reports only what changed and any new flag.
+4. **Stop at two rounds of re-discovery per conflict,** then ask: *Apply the suggested swap / Find different options / Accept as is and go on* (see `sync-protocol.md` → `## How to ask`). "Accept as is" is on offer from the first round. Findings are **advisory, never blocking**.
+5. **Go to Step 4** once every finding is resolved or accepted.
+
+The check informs decisions. It never books, cancels, or writes to a connected app.
 
 ## What a "leg" is
 
@@ -126,14 +141,6 @@ State these as **constraints**, never as prep actions — the `trip-readiness` a
 
 The plan's chosen activities/dining carry discovery tags: cost (total-for-party), duration, indoor/outdoor, weather-sensitivity, opening hours / closed-days / seasonal window, reservation + lead time, routable location, venue type, suitability. **Consume these; only WebSearch a field that's missing or vague.** Map dining `venueType` straight to the dining-block defaults above rather than re-classifying.
 
-## Loop protocol (adversarial enrichment)
-
-Feasibility is re-invokable inside the enrichment loop:
-
-- Findings are **advisory, never blocking** — they surface and offer; the user always has an "accept as-is" exit.
-- On a re-check the main thread passes a **scope** (the affected day/slot) and the **clean flags to preserve**; report only what changed and any new flag the swap introduced.
-- The **regression guard** lives in those preserved constraints: a swap proposed to clear one flag must not reintroduce another the loop already cleared. The main thread caps targeted re-discovery at two rounds, then asks the user to accept or keep.
-
 ## Feasibility → readiness handoff
 
 After the loop converges, the main thread hands this report's constraints (weather/safety/legality/route/budget) to the `trip-readiness` agent, which owns turning them into prep/packing/visa items. Keep your output constraint-shaped so that handoff is clean and nothing is emitted twice.
@@ -141,7 +148,3 @@ After the loop converges, the main thread hands this report's constraints (weath
 ## Rebalancing options
 
 For every flag, give at least one concrete, still-cheap option: move a night between towns, change a base town, reorder stops, split a transit day into two, swap a leg's mode (e.g. fly instead of a long drive), swap a sit-down meal for a quicker stop, move a reservation earlier, pick lodging with late/self check-in, or drop/shorten a stop. Frame as "while nothing is booked, you can…".
-
-## After the check
-
-Present the agent's report to the user, grouped by day, with confidence and sources. Let the user adjust the plan (gate 1 applies to any Claude-initiated plan edits — see `sync-protocol.md`) or accept the trade-offs, then proceed to Step 4 (Readiness) and Steps 5–7. The check informs decisions; it never books, cancels, or writes to a connector.

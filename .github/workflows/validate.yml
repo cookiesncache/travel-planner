@@ -1,0 +1,42 @@
+name: Validate plugin
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The newest version on purpose: it's what people who install the plugin run.
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Validate the plugin
+        run: claude plugin validate . --strict
+
+      - name: Check references and the main skill's length
+        run: python3 .github/scripts/check_plugin.py
+
+      - name: Make the demo spending file
+        working-directory: ${{ runner.temp }}
+        run: |
+          python3 -m venv venv
+          venv/bin/pip install --quiet openpyxl
+          venv/bin/python "$GITHUB_WORKSPACE/skills/travel-workflow/references/generate_spending_xlsx.py" --demo
+
+      - name: Make the demo offline pack
+        working-directory: ${{ runner.temp }}
+        run: |
+          python3 "$GITHUB_WORKSPACE/skills/travel-workflow/references/generate_offline_pack.py" --demo > pack.json
+          cat pack.json
+          grep -q '"format": "pdf"' pack.json
