@@ -6,7 +6,7 @@ Everything it needs is already in the plan, the spending file, and the feasibili
 
 ## Which trip, which day
 
-- **Trip.** Use the trip the arguments name. Otherwise use the trip whose dates contain the briefing day, preferring one with `status: in-trip`. Otherwise use `active_trip`. **Dates decide whether a trip is in progress; `status` is only bookkeeping.**
+- **Trip.** Pick it as `which-trip.md` describes, with the briefing day in place of today. **Dates decide whether a trip is in progress; `status` is only bookkeeping.**
 - **Day.** Use today in the trip's **local time**, meaning where the plan puts the traveler that day, not the machine's clock. A time-zone change or a red-eye can put "today" on a different plan day than the laptop thinks. `tomorrow` or an explicit date briefs that day instead, which is the night-before preview.
 - **Day numbering** runs over the trip's dates as the plan header states them. It does not count pre-trip days the plan also lists, such as a night near the airport before the trip proper.
 - **Trip not in progress:**
@@ -104,7 +104,7 @@ Things the traveler reports during the brief are user-directed changes, written 
 When a scheduled-task capability is available (`reminder-integration.md`), **offer once per trip** to run the brief each morning of the trip. Make the offer in Step 7's reminder prompt for an upcoming trip. Otherwise make it at the first brief run for the trip, but only when 3 or more trip days remain. With fewer left, skip it and don't record anything.
 
 - **Time and zone.** Default to 7:00 AM **at the destination**, and confirm the zone. A schedule set in home time fires at the wrong hour on the road.
-- **Confirm before creating.** Ask, naming the time, the dates it runs, and what it does, and create it only on a yes. It's a write outside the plan, so it gets the same explicitness as gate 2.
+- **Confirm before creating.** Ask, naming the time, the dates it runs, and what it does, and create it only on a yes. Name the trip in the schedule's instructions, so that a run never has to work it out. It's a write outside the plan, so it gets the same explicitness as gate 2.
 - **End date.** Bound the schedule to the trip's dates where the capability allows. Otherwise tell the user how to stop it, and have the last day's brief remind them.
 - **Record the answer** on the trip's state-file entry: `daily_briefing: "07:00 JST, Sep 12–20"` or `daily_briefing: declined`. Never re-offer after `declined`. Like scheduled-task reminders it isn't a connector, so it gets no `## Sync State` row.
 - **A scheduled run has no one to answer.** It produces the brief and stops:
