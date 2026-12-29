@@ -36,7 +36,7 @@ The pack is a view of the plan and never holds a fact the plan doesn't. Check th
   - the rental's roadside line;
   - the insurer's assistance line.
 - **Contact details for stays.** For each lodging row in `## Bookings` missing its address, phone, or check-in and check-out times, run `lodging-intel` **once, batched**, asking for `contact`. If the row's Includes is blank, the same run fills it.
-  - Write the details into the row's Item cell: `· 100 Example Hwy, Joshua Tree CA · (555) 010-0150 · in 3–9:30 PM, out 11 AM`.
+  - Write the details into the row's Item cell: `· 100 Example Hwy, Bayview · (555) 010-0150 · in 3–9 PM, out 11 AM`.
   - A rental car's pickup and drop-off places and times come from the plan or its captured confirmation.
 - **Policy numbers and other references** come only from the plan, a confirmation already captured, or the traveler. Never search for them.
 
@@ -51,7 +51,7 @@ The script's docstring defines the JSON. Each part comes from the plan:
 | `trip` | The plan's header: title, dates, and the route and party line. Also `plan_file`, and `spending_file` if there is one. |
 | `contacts` | `## Emergency & contacts`, in order, the emergency number first. A policy or membership number goes in the contact's `ref`. |
 | `bookings` | `## Bookings`, sorted by start date. The car goes on its pickup day, not after the stays. Fields:<br>• `when`, `what` (the name), `detail` (the room type, flight numbers or "not booked yet", **nothing else**)<br>• `confirmation`, plus `refs` for other references (trip IDs, OTA numbers)<br>• `address`, `phone`, `times`, `includes`<br>• `pay_in_person`: the amount due at the property, from the spending file<br>• `notes`: traveler-only: prices, fees, cancellation terms, how it was paid<br>• `access`: door, lockbox and gate codes, Wi-Fi |
-| `days` | The day-by-day body, one entry per day. `items` are the day's stops in the plan's order, written `{time, text}` when a time leads. Split at the stops, not at every arrow: a road on the way to a stop stays on that stop's line (*"Depart ~7:30 AM via US-395 N"*). Notes that aren't stops (a route tip, a refuel reminder, luggage advice) go after the stops or in `watch`, never between them. ⚠ lines go in `watch`, and `stay` is that night's lodging. |
+| `days` | The day-by-day body, one entry per day. `items` are the day's stops in the plan's order, written `{time, text}` when a time leads. Split at the stops, not at every arrow: a road on the way to a stop stays on that stop's line (*"Depart ~8 AM via the coast road"*). Notes that aren't stops (a route tip, a refuel reminder, luggage advice) go after the stops or in `watch`, never between them. ⚠ lines go in `watch`, and `stay` is that night's lodging. |
 | `good_to_know` | The total due in person, cash to carry, passes, and go/no-go checks, all from the plan. |
 | `share_notes` | The check-in plan with the contact at home and the low-signal stretches, from the plan's tasks and notes. Leave it empty rather than invent one. |
 
@@ -73,7 +73,7 @@ Write the payload to a temporary JSON file, not next to the plan. Then run:
 python "${CLAUDE_PLUGIN_ROOT}/skills/travel-workflow/references/generate_offline_pack.py" pack.json <plan folder> <stem>
 ```
 
-- **The stem follows the spending file's naming:** `tokyo-itinerary.md` gives `tokyo`, and `california-road-trip.md` gives `california-road-trip`.
+- **The stem follows the spending file's naming:** `tokyo-itinerary.md` gives `tokyo`, and `coast-road-trip.md` gives `coast-road-trip`.
 - **It needs Python's standard library only.** PDFs print through a Chromium-family browser (Edge, Chrome, Chromium or Brave) running headless with a throwaway profile. Nothing to install.
 - **Read its JSON result:**
   - **`format: pdf`** means done.

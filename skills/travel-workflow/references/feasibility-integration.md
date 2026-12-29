@@ -56,7 +56,7 @@ Within each day, stops should run along the direction of travel — from the mor
 - If **reordering** the day's stops removes the doubling back, propose the reorder first; it costs nothing.
 - If the stop sits **behind** the traveler whatever the order — north of a bridge when the airport is south, south of a turnoff while heading north — emit **`backtrack`** with the added round-trip time and direction, in the words the plan will show: *"+50 min round trip, opposite direction"*. The traveler decides; a stop worth 50 minutes to them stays.
 
-On one road trip, three stops were cut on the road for exactly this reason (an ice-cream stop in Sausalito with SFO to the south, a café south of the Pfeiffer turnoff while heading north, a Golden Gate viewpoint once dinner moved to San Jose). Each was knowable when the day was drawn. `departure-day-backtrack` is the fly-out-day case of the same check, and keeps its name.
+On one road trip, three stops were cut on the road for exactly this reason: each sat behind the route the day actually drove. Each was knowable when the day was drawn. `departure-day-backtrack` is the fly-out-day case of the same check, and keeps its name.
 
 **Re-run whenever a day's stops change** — including mid-trip, for the changed day only. Moving one dinner can turn every stop around it into a backtrack. The main thread can run this on its own: estimate the added time with a quick search, cite it, and write the `+X min` note on the stop's line (see `itinerary-integration.md`).
 
@@ -64,13 +64,13 @@ On one road trip, three stops were cut on the road for exactly this reason (an i
 
 Three checks for time windows the itinerary doesn't control. Every hours check uses the **weekday of that day**, not general hours.
 
-- **`sunset-conflict`** — a fixed reservation (a timed dinner, a tour) or a drive segment falls within about **30 minutes of sunset** on a day whose theme is scenic or coastal, or where the traveler said they want the sunset. Look up sunset for the place and date. Real case: a 7:00 PM dinner reservation in Mendocino with sunset at about 7:05, on a coast day. Offer moving the reservation earlier or later, or putting a viewpoint at sunset and dinner after.
-- **`service-window-miss`** — an airport, rental-car, ferry, or shuttle service the plan relies on isn't open during the traveler's actual window. Check against the departure time **and** the carrier's own cutoffs (an airline accepts checked bags from only a few hours before departure and stops ~45–60 min before). Real case: SFO's Remote Bag Check at the rental car center closes at 8 PM — useless for an 11:59 PM red-eye whose airline doesn't accept bags that early. Offer the fallback (check bags at the terminal) and the time it adds to the day.
-- **`fuel-gap`** — a driving segment longer than about **60 miles** without a station that's open **that day**. Rural and coastal stretches are where this bites: on one coast, the only gas station in Mendocino closed on weekends, Albion no longer sold gas, and Little River's pumps were reported out. Name the stretch and suggest a fill-up point — the last open station before the gap — on the stop line. For an EV, apply the same check to working chargers on the car's connector, using its range. Skip urban days.
+- **`sunset-conflict`** — a fixed reservation (a timed dinner, a tour) or a drive segment falls within about **30 minutes of sunset** on a day whose theme is scenic or coastal, or where the traveler said they want the sunset. Look up sunset for the place and date. For example, an 8:30 PM dinner reservation on a coast day when the sun sets at about 8:40. Offer moving the reservation earlier or later, or putting a viewpoint at sunset and dinner after.
+- **`service-window-miss`** — an airport, rental-car, ferry, or shuttle service the plan relies on isn't open during the traveler's actual window. Check against the departure time **and** the carrier's own cutoffs (an airline accepts checked bags from only a few hours before departure and stops ~45–60 min before). For example, a remote bag check at the rental car center that closes in the early evening is no use for a late-night red-eye whose airline doesn't accept bags that early. Offer the fallback (check bags at the terminal) and the time it adds to the day.
+- **`fuel-gap`** — a driving segment longer than about **60 miles** without a station that's open **that day**. Rural and coastal stretches are where this bites: one village's only station closes on weekends, the next no longer sells gas, and the one after that has its pumps out of order. Name the stretch and suggest a fill-up point — the last open station before the gap — on the stop line. For an EV, apply the same check to working chargers on the car's connector, using its range. Skip urban days.
 
 ## Hard deadlines
 
-Some days have a hard time wall — a lodging **check-in / front-desk cutoff**, a **timed reservation**, a tour start. When the plan notes one, build the **meal-inclusive timeline** for the day (legs + activities + meal detours + dining, placed in clock time) and test whether it's met. Flag any deadline the day would miss or only barely make. This is exactly where meals bite: a day that's fine on driving alone can blow a 9:30 PM check-in once a 75–90 min dinner and its detour are counted. Pre-booking, flag it so the plan can change; if the item is already booked, operate manage-only — re-flag and advise, never rebook.
+Some days have a hard time wall — a lodging **check-in / front-desk cutoff**, a **timed reservation**, a tour start. When the plan notes one, build the **meal-inclusive timeline** for the day (legs + activities + meal detours + dining, placed in clock time) and test whether it's met. Flag any deadline the day would miss or only barely make. This is exactly where meals bite: a day that's fine on driving alone can blow a 9 PM check-in once a 75–90 min dinner and its detour are counted. Pre-booking, flag it so the plan can change; if the item is already booked, operate manage-only — re-flag and advise, never rebook.
 
 ## Thresholds (defaults — tune here)
 
@@ -95,7 +95,7 @@ A day's capacity is its **usable daytime**, derived from the date and latitude (
 
 Each stop carries **opening hours / closed-days / a seasonal window** (from the discovery step), ideally `hoursOnVisitDay` for the **weekday** it's planned on. Test them against when the day's meal-inclusive timeline actually arrives: a stop reached after closing, shut that weekday, out of season, or daylight-only but reached after dark can't be done as drawn → `deadline-risk` (the same flag a hard reservation cutoff uses). For a stop with no weekday hours (added by the user, or from before discovery captured them), search for that weekday's hours.
 
-**Closure recency.** A stop whose newest reviews mention it closing, being removed, or "no longer" doing what the plan wants it for (`closureSignal` from discovery, or found while checking hours) → `deadline-risk` with the review's date and quote. Show every hours finding with its **source and how recent it is** (*"Sat closed · Google listing, updated Aug 2026"*), so the traveler can judge a stale listing.
+**Closure recency.** A stop whose newest reviews mention it closing, being removed, or "no longer" doing what the plan wants it for (`closureSignal` from discovery, or found while checking hours) → `deadline-risk` with the review's date and quote. Show every hours finding with its **source and how recent it is** (*"Sat closed · Google listing, updated May 2026"*), so the traveler can judge a stale listing.
 
 ## Party-scaled pacing
 
@@ -107,7 +107,7 @@ Per destination/date, assess weather against the day's plan — **forecast** whe
 
 ## Route viability
 
-A leg is feasible only if its route is open for the dates: a seasonal pass, an off-season ferry, a weather-closed road. A leg that can't be made in season → `route-risk` (not merely a slow leg). Verify with a dated search ("Tioga Pass open in October").
+A leg is feasible only if its route is open for the dates: a seasonal pass, an off-season ferry, a weather-closed road. A leg that can't be made in season → `route-risk` (not merely a slow leg). Verify with a dated search ("Trail Ridge Road open in October").
 
 ## Budget
 

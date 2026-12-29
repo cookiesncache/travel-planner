@@ -33,7 +33,7 @@ The agent **filters to the party** — don't surface picks that contradict who's
 
 ## Included lodging meals
 
-Pass the agent each night's lodging **Includes** value (from `## Bookings`). On a night whose lodging includes dinner — or a morning that includes breakfast — the agent **does not propose a full meal for that slot by default**, and says so up front in its dining results (e.g. *"Sep 26: the inn includes a light dinner ~5:30–6:30, so no dinner picks — here are dessert/drinks options instead"*). Picks for that slot are limited to things that complement the included meal (drinks, dessert, a late snack). A user who asks outright for dinner that night still gets options — annotated with the overlap. A blank Includes value means "not looked up": don't suppress anything, and note the gap.
+Pass the agent each night's lodging **Includes** value (from `## Bookings`). On a night whose lodging includes dinner — or a morning that includes breakfast — the agent **does not propose a full meal for that slot by default**, and says so up front in its dining results (e.g. *"Jun 18: the inn includes a light dinner ~6–7, so no dinner picks — here are dessert/drinks options instead"*). Picks for that slot are limited to things that complement the included meal (drinks, dessert, a late snack). A user who asks outright for dinner that night still gets options — annotated with the overlap. A blank Includes value means "not looked up": don't suppress anything, and note the gap.
 
 ## Category coverage
 
@@ -55,7 +55,7 @@ These are **consumed by the feasibility check** to test whether the plan's timel
 
 Every candidate carries `access` — `legal` · `permit` · `restricted` · `trespass-only` · `closed` — with a source. **`trespass-only` and `closed` are suppressed by default**: the agent returns them in `suppressed` with the reason and the nearest legal alternative, and the main thread never puts them in a pick list. `permit` and `restricted` candidates are offered with the condition shown.
 
-If the user names a suppressed place themselves ("can we do Mossbrae Falls?"), don't just refuse and don't quietly route them to it. Explain the problem in one or two sentences — Mossbrae has no legal trail; the only way in walks an active Union Pacific mainline, where people have been hurt and one drowned — and offer the nearest legal alternative (McCloud Falls). If they still want it, that's their call: record it as they ask, with the access note in the day, and feasibility carries it as a `legality-risk`.
+If the user names a suppressed place themselves ("can we do that waterfall by the tracks?"), don't just refuse and don't quietly route them to it. Explain the problem in one or two sentences — there's no legal trail; the only way in walks an active rail line, where people have been hurt — and offer the nearest legal alternative (another waterfall nearby with a public trail). If they still want it, that's their call: record it as they ask, with the access note in the day, and feasibility carries it as a `legality-risk`.
 
 ## Candidate schema (what the agent returns)
 
@@ -90,7 +90,7 @@ Skip anything matching a `declined`, `untracked`, `cancelled`, or `orphaned` row
 
 The main thread presents candidates via one or more native `AskUserQuestion` (`multiSelect: true`) — one prompt per category (Events / Activities / Dining) as the default; sub-chunk by day or destination when the list is large (more than ~6–8 items per prompt is overwhelming).
 
-Show the key metadata inline so the user can decide without digging: name, why-it-fits, rough cost (over-budget flagged), duration, indoor/outdoor, whether a reservation is needed / urgency to book, the hours for the planned day with their source and age (*"Sat 11–9 · Google, Sep 2026"*), any `closureSignal` (*"⚠ Aug 2026 review says closed"*), and the access condition for `permit` / `restricted` picks.
+Show the key metadata inline so the user can decide without digging: name, why-it-fits, rough cost (over-budget flagged), duration, indoor/outdoor, whether a reservation is needed / urgency to book, the hours for the planned day with their source and age (*"Sat 11–9 · Google, May 2026"*), any `closureSignal` (*"⚠ Apr 2026 review says closed"*), and the access condition for `permit` / `restricted` picks.
 
 For each category the user selects items from, add them to the plan via **gate 1** (one confirmation per batch, not per item). Then proceed to the feasibility check.
 

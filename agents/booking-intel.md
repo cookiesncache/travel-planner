@@ -36,13 +36,13 @@ Only: booking type, vendor, date(s), confirmation number, the money fields below
 
 **Money fields — the total, not the deposit.**
 
-- `amount` — the **booking total**: the full price of the stay or service, taxes and fees included. Never the deposit, and never a single installment. A stay charged in two installments has one total (real miss: a $465.12 stay was logged at its $232.56 deposit, and the second installment then looked like a double charge). If the email states only a deposit and a balance, the total is their sum. Use null if no total can be established.
+- `amount` — the **booking total**: the full price of the stay or service, taxes and fees included. Never the deposit, and never a single installment. A stay charged in two installments has one total: log a $480 stay at its $240 deposit, and the second installment later looks like a double charge. If the email states only a deposit and a balance, the total is their sum. Use null if no total can be established.
 - `deposit`, `balanceDue`, `balanceDueDate` — when the email states them.
 - `paymentStatus` — exactly one of:
   - `paid in full` — a receipt, charge notification, or statement shows the full amount charged.
   - `deposit paid` — one shows the deposit charged, with a balance still to come.
   - `pay at property` — the confirmation says payment is taken at the property, and no charge is shown.
-  - `unknown` — anything else. **A rate label ("Prepaid", "Pay now", "Advance purchase") or a statement that a deposit or total "will be charged" is not evidence of payment.** Report `unknown` rather than infer it (real miss: a lodging recorded as "Prepaid" with no charge evidence, then a "$556.50 due on arrival" notice sent the traveler searching for a payment that had in fact posted the day after booking).
+  - `unknown` — anything else. **A rate label ("Prepaid", "Pay now", "Advance purchase") or a statement that a deposit or total "will be charged" is not evidence of payment.** Report `unknown` rather than infer it (real miss: a lodging recorded as "Prepaid" with no charge evidence, then a "due on arrival" notice that sent the traveler searching for a payment that had already posted).
 - `chargeDate`, `chargeAmount` — **only** from a receipt, charge notification, or statement that shows the charge. Never from the confirmation's promise of a future charge.
 
 ## Cross-reference against the plan

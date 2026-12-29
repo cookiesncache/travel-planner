@@ -46,7 +46,7 @@ One sheet named `Spending`. Fixed columns so the formulas below are concrete; da
 | F | Total | input (number / **blank**) | the **native booking total** (blank = unknown, excluded, never 0) — never just the deposit |
 | G | Deposit | input (number / blank) | the native deposit already charged, for `deposit paid` rows |
 | H | Balance due by | input (date / blank) | when the balance will be charged or is due |
-| I | Charge verified | input (text / blank) | date + amount of a charge a **receipt or statement** confirms, e.g. `2026-06-05 556.50` |
+| I | Charge verified | input (text / blank) | date + amount of a charge a **receipt or statement** confirms, e.g. `2026-03-14 180.00` |
 | J | FX→home | input (number) | rate from this row's currency to the home currency (`1.0` for home-currency rows) |
 | K | Total (home) | **formula** | `=IF(OR(F="",J=""),"",F*J)` — native total converted to the home currency; blank if either input is missing |
 | L | Balance due (home) | **formula** | what's still owed: `0` for `paid in full`, the whole total for `pay at property`, `(F−G)×J` for `deposit paid`; blank for `points`, `unknown`, or a deposit-paid row with no deposit entered |
@@ -64,11 +64,11 @@ Summary block (in the **home** currency), in the rows after the last data row:
 
 ## Totals, deposits, and payment status
 
-Two real misses drive these rules. A two-installment stay was logged at its **deposit** ($232.56) instead of its **total** ($465.12), which understated the trip by half and made the second charge look like a double charge. A lodging was marked "Prepaid" from a confirmation that never showed a charge, so a "$556.50 due on arrival" notice set off a scramble to find the payment, which had posted the day after booking.
+Two real misses drive these rules. A two-installment stay was logged at its **deposit** instead of its **total**, which understated it by half and made the second charge look like a double charge. A lodging was marked "Prepaid" from a confirmation that never showed a charge, so a later "due on arrival" notice set off a search for a payment that had already posted.
 
 - **Total is the booking total.** Always the full price of the booking, taxes and fees included. A deposit goes in Deposit, never in Total. If a confirmation states only the deposit and the balance, Total = deposit + balance; if it states only the total and the balance, the script derives the deposit (`balance_due`).
 - **Payment status needs evidence.** `paid in full` or `deposit paid` only when a receipt, charge notification, or statement shows the charge — then record it in Charge verified. `pay at property` when the confirmation says payment is taken at the property and nothing has been charged. Otherwise `unknown`. A rate label ("Prepaid rate", "Pay now") or a promise that a deposit "will be charged" is **not** evidence. Never write `paid in full` from one.
-- **Charge verified is only ever a confirmed charge** — its date and amount, from a receipt or statement the user supplied or `booking-intel` found. Leave it blank otherwise; an expected charge belongs in Balance due by. A booking charged in installments lists each one: `2026-06-04 232.56 + 2026-09-21 232.56`.
+- **Charge verified is only ever a confirmed charge** — its date and amount, from a receipt or statement the user supplied or `booking-intel` found. Leave it blank otherwise; an expected charge belongs in Balance due by. A booking charged in installments lists each one: `2026-03-02 240.00 + 2026-06-13 240.00`.
 - **A `deposit paid` booking gets a follow-up task** to verify that the balance charge posts, due on its Balance due by date (see `task-checklist.md`).
 - **Files from before v1.6.0, and hand-made trackers,** migrate on their next regeneration. That covers columns `Amount` and `FX→home` in F and G, statuses like `prepaid` and `due on arrival`, and a title or summary block above the table.
   - **How it reads them.** The script finds the bookings table: the first row, within 25, with an `ID` column next to an amount or status column. It matches headers loosely (`Amount ($)` reads as `Amount`, `Status` as `Payment status`), and takes the budget from a `Budget` or `Trip budget` label with a number beside it.
