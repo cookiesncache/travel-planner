@@ -24,6 +24,8 @@ Plan the user's trip in seven steps, all built around one plan file. This page h
 
 After intake, **always write a baseline travel plan**: a markdown file with the day-by-day itinerary, key dates, bookings and tasks. It's the **single source of truth** for the trip, whatever apps are connected. Every step reads from it and writes to it. ("Artifact" in this skill means the rendered page on claude.ai, never the plan itself.)
 
+**Find the trip's home before you read or save any trip file** (`references/trip-home.md`). In Claude Duet and Claude Projects the files go in a shared folder, not in this session's own folder, where they can disappear. Duet has a few rules of its own there.
+
 Connected apps sync with the plan in both directions and are never the source of truth:
 - **Import** (app to plan): show what an app has that the plan doesn't, and add it once confirmed.
 - **Export** (plan to app): push the plan's data to the app.
