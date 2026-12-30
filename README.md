@@ -40,7 +40,7 @@ Adapts based on who's traveling, whether you have kids, and what's happening wit
 - money due at the property;
 - what to do tonight for tomorrow.
 
-Tell it you're running late, or that a stop is closed, and it re-plans the rest of the day. It offers the smallest change that still fits and lets you pick, and it never cancels a booking for you. If your setup can run scheduled tasks, it can deliver the briefing each morning of the trip.
+Tell it you're running late, or that a stop is closed, and it re-plans the rest of the day. It offers the smallest change that still fits and lets you pick, and it never cancels a booking for you. If your setup can run scheduled tasks that can read your plan file, it can deliver the briefing each morning of the trip.
 
 📄 Your itinerary is published as a **Claude artifact** by default — a live private page on claude.ai you can read in a browser and send to someone at home, refreshed as the plan changes. The markdown plan file underneath stays the source of truth, so the page can never drift into a second, conflicting copy. Worth knowing: publishing uploads your day-by-day plan and booking confirmation numbers to Anthropic's servers, so the plugin asks before the first publish of each trip, and the page stays private to you until *you* choose to share it. It needs a signed-in Pro/Max/Team/Enterprise session; without one, everything still works and the plan stays local. Already have a trip planned? You'll be offered a page once — say no and nothing changes.
 
@@ -104,6 +104,7 @@ If you use [Claude Duet](https://support.claude.com/en/articles/17631495-get-sta
 
 Worth knowing:
 - **This is lightly tested,** on two short made-up trips. The plan file was still there the next day, edits to the plan and the spending spreadsheet were saved, and the feasibility check ran. A full trip hasn't been tried in Duet yet.
+- **Don't rely on a scheduled morning briefing in Duet yet.** In our test it ran on time but couldn't read the saved plan. Ask *"What's the plan today?"* in the channel instead.
 - The offline pack comes out as HTML files when Duet has no browser to print PDFs with. Ask Duet to convert them, or open one and print it to PDF yourself.
 - Totals in the spending spreadsheet may look blank in a preview. Open the file in a spreadsheet app to see them.
 - The "generated" time on the offline pack can be in UTC, so an evening pack may show the next day's date.
