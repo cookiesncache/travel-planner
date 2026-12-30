@@ -34,6 +34,21 @@ jobs:
           venv/bin/pip install --quiet openpyxl
           venv/bin/python "$GITHUB_WORKSPACE/skills/travel-workflow/references/generate_spending_xlsx.py" --demo
 
+      - name: Check that the spending file stores its totals
+        working-directory: ${{ runner.temp }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libreoffice-calc-nogui > /dev/null
+          rm demo-spending.xlsx
+          venv/bin/python "$GITHUB_WORKSPACE/skills/travel-workflow/references/generate_spending_xlsx.py" --demo
+          venv/bin/python - <<'PY'
+          from openpyxl import load_workbook
+          rows = load_workbook("demo-spending.xlsx", data_only=True)["Spending"].iter_rows(values_only=True)
+          totals = {r[10]: r[11] for r in rows}
+          assert totals["Trip total"] == 1533, totals
+          assert totals["Remaining"] == 1467, totals
+          PY
+
       - name: Make the demo offline pack
         working-directory: ${{ runner.temp }}
         run: |
