@@ -48,7 +48,8 @@ Usage:
   python generate_offline_pack.py --demo
 
 Prints a JSON result: the files written, their format (pdf | html | mixed), the
-browser found, what made the PDFs (browser | libreoffice), how many strings were masked in the share copy, and any warnings.
+browser found, what made the PDFs (browser | libreoffice), how many strings were
+masked in the share copy, and any warnings.
 Exit codes: 0 ok · 2 usage · 3 share copy failed its leak check · 4 refused
 payload · 5 could not write a file (e.g. the PDF is open in a viewer).
 """
