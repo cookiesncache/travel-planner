@@ -103,7 +103,10 @@ If you use [Claude Duet](https://support.claude.com/en/articles/17631495-get-sta
 4. To see the file yourself, ask for it: *"Send me the current plan."* Duet attaches a copy. **That copy doesn't update,** so ask for a fresh one after a change.
 
 Worth knowing:
-- **This is lightly tested.** In one test with a short made-up plan, the file was still there the next day, an edit was saved, and the feasibility check ran. A full trip, the spending spreadsheet and the offline pack haven't been tried in Duet yet.
+- **This is lightly tested,** on two short made-up trips. The plan file was still there the next day, edits to the plan and the spending spreadsheet were saved, and the feasibility check ran. A full trip hasn't been tried in Duet yet.
+- The offline pack comes out as HTML files when Duet has no browser to print PDFs with. Ask Duet to convert them, or open one and print it to PDF yourself.
+- Totals in the spending spreadsheet may look blank in a preview. Open the file in a spreadsheet app to see them.
+- The "generated" time on the offline pack can be in UTC, so an evening pack may show the next day's date.
 - So far, an attachment is the only way we've found to open the file.
 - Duet keeps the file on its computer in the cloud, not on yours. We haven't found a stated limit on how long files are kept, and deleting your Duet data may remove them. Save your own copy before you travel.
 
