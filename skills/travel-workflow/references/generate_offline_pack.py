@@ -45,14 +45,14 @@ Usage:
   python generate_offline_pack.py pack.json <out-dir> <stem> [--html-only] [--tz Area/City]
   python generate_offline_pack.py --demo
 
---tz is the traveler's time zone, for the "generated" time on both copies. In the
-cloud the computer's clock is UTC, so without it an evening pack can carry the
-next day's date. The zone is printed beside the time either way.
-
 Prints a JSON result: the files written, their format (pdf | html), the browser
 used, how many strings were masked in the share copy, and any warnings.
 Exit codes: 0 ok · 2 usage · 3 share copy failed its leak check · 4 refused
 payload · 5 could not write a file (e.g. the PDF is open in a viewer).
+
+--tz is the traveler's time zone, for the "generated" time on both copies. In the
+cloud the computer's clock is UTC, so without it an evening pack can carry the
+next day's date. The zone is printed beside the time either way.
 """
 
 import datetime
