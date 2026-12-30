@@ -40,3 +40,19 @@ jobs:
           python3 "$GITHUB_WORKSPACE/skills/travel-workflow/references/generate_offline_pack.py" --demo > pack.json
           cat pack.json
           grep -q '"format": "pdf"' pack.json
+
+      # What Claude Duet has: LibreOffice and no browser.
+      - name: Make the demo offline pack without a browser
+        working-directory: ${{ runner.temp }}
+        env:
+          TRAVEL_PLANNER_BROWSER: none
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libreoffice-writer-nogui poppler-utils fonts-liberation > /dev/null
+          python3 "$GITHUB_WORKSPACE/skills/travel-workflow/references/generate_offline_pack.py" --demo > pack.json
+          cat pack.json
+          grep -q '"made_with": "libreoffice"' pack.json
+          grep -q '"format": "pdf"' pack.json
+          pdftotext "$(jq -r .files.share pack.json)" share.txt
+          grep -q "Hotel Shinjuku" share.txt
+          ! grep -E "ABC123|XYZ789|GHI012|4471|98,000" share.txt

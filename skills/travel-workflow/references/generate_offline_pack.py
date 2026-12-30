@@ -24,8 +24,10 @@ Redaction is enforced here, not left to the caller:
 
 PDF rendering uses a headless Chromium-family browser (Edge, Chrome, Chromium,
 Brave) with a throwaway profile, so there is no Python dependency and the user's
-own browser profile is never touched. With no browser, or with --html-only, the
-.html files are kept instead; open one and Print -> Save as PDF.
+own browser profile is never touched. With no browser, or when it fails,
+LibreOffice prints a plainer layout, also with a throwaway profile. With neither,
+or with --html-only, the .html files are kept instead; open one and
+Print -> Save as PDF.
 
 Payload (all text fields are plain strings; **bold** is honored):
   {
@@ -45,8 +47,8 @@ Usage:
   python generate_offline_pack.py pack.json <out-dir> <stem> [--html-only]
   python generate_offline_pack.py --demo
 
-Prints a JSON result: the files written, their format (pdf | html), the browser
-used, how many strings were masked in the share copy, and any warnings.
+Prints a JSON result: the files written, their format (pdf | html | mixed), the
+browser found, what made the PDFs (browser | libreoffice), how many strings were masked in the share copy, and any warnings.
 Exit codes: 0 ok · 2 usage · 3 share copy failed its leak check · 4 refused
 payload · 5 could not write a file (e.g. the PDF is open in a viewer).
 """
@@ -370,6 +372,64 @@ def render(payload, share, now):
             % (html.escape(title), CSS, "".join(p for p in parts if p)))
 
 
+# LibreOffice's HTML import reads little of the CSS above: a border on a box lands
+# on every line inside it, nth-child does nothing, and one "margin" value is used for
+# every side. It gets the same content with these simpler rules instead.
+OFFICE_CSS = """
+@page { size: %(page)s; margin: 12mm 11mm; }
+body, p, li, td, th { font-family: "Liberation Sans", Arial, Helvetica, sans-serif;
+       font-size: 9.5pt; color: #1d1d1b; }
+h1 { font-family: "Liberation Sans", Arial, sans-serif; font-size: 18pt; margin-top: 0; margin-bottom: 2pt; }
+p { margin-top: 0; margin-bottom: 3pt; }
+p.h2 { font-size: 12pt; font-weight: bold; color: #2f5d50; margin-top: 12pt; margin-bottom: 4pt;
+       border-bottom: 1.5pt solid #2f5d50; page-break-after: avoid; }
+p.sos { font-size: 12pt; font-weight: bold; color: #a33333; margin-top: 12pt; margin-bottom: 4pt;
+        border-bottom: 1.5pt solid #a33333; page-break-after: avoid; }
+p.h3 { font-size: 10.5pt; font-weight: bold; margin-top: 8pt; margin-bottom: 1pt; page-break-after: avoid; }
+p.label { font-size: 8pt; color: #666666; }
+p.foot { font-size: 8pt; color: #666666; margin-top: 3pt; margin-bottom: 0; }
+p.stay { font-size: 8.5pt; color: #444444; page-break-after: avoid; }
+.small { font-size: 8.5pt; color: #444444; }
+ul { margin-top: 0; margin-bottom: 4pt; }
+li { margin-top: 0; margin-bottom: 1pt; }
+th { font-size: 8.5pt; color: #555555; text-align: left; }
+.what, .time, .due { font-weight: bold; }
+.due, .watch { color: #7a3b00; }
+a { color: #1f4f8f; text-decoration: none; }
+"""
+OFFICE_WIDTHS = {3: (16, 34, 50), 4: (14, 28, 22, 36)}
+
+
+def _page_size():
+    """Letter where the locale says North America, else A4. A browser picks this
+    itself; LibreOffice has to be told."""
+    loc = os.environ.get("LC_ALL") or os.environ.get("LC_PAPER") or os.environ.get("LANG") or ""
+    return "8.5in 11in" if re.match(r"(?:en_US|en_CA|es_MX|fr_CA)", loc) else "210mm 297mm"
+
+
+def _office_html(doc):
+    """The rendered page, restyled for LibreOffice. Only markup changes, never text."""
+    doc = re.sub(r"<style>.*?</style>",
+                 lambda _: "<style>%s</style>" % (OFFICE_CSS % {"page": _page_size()}),
+                 doc, count=1, flags=re.S)
+    doc = re.sub(r'<div class="sos"><h2>(.*?)</h2>(.*?)</div>',
+                 r'<p class="sos">\1</p>\2', doc, flags=re.S)
+    doc = re.sub(r"<(h[23])>(.*?)</\1>", r'<p class="\1">\2</p>', doc, flags=re.S)
+    doc = re.sub(r'<div class="label">(.*?)</div>', r'<p class="label">\1</p>', doc, flags=re.S)
+    doc = re.sub(r'<div class="what">(.*?)</div>', r'<span class="what">\1</span>', doc, flags=re.S)
+    doc = re.sub(r'<div class="small">(.*?)</div>', r'<br><span class="small">\1</span>', doc, flags=re.S)
+
+    def table(m):
+        body = m.group(0)
+        widths = OFFICE_WIDTHS[body.split("</tr>", 1)[0].count("<th>")]
+        body = body.replace("<table>", '<table width="100%" border="1" bordercolor="#dddddd" '
+                                       'cellpadding="4" cellspacing="0">'
+                            + "".join('<col width="%d%%">' % w for w in widths), 1)
+        return body.replace("<td", '<td valign="top"')
+
+    return re.sub(r"<table>.*?</table>", table, doc, flags=re.S)
+
+
 def _share_payload(payload, secrets):
     """Whitelist copy for the share render, with every secret masked."""
     pattern = None
@@ -484,6 +544,58 @@ def print_pdf(browser, html_path, pdf_path):
         shutil.rmtree(profile, ignore_errors=True)
 
 
+def find_office():
+    override = os.environ.get("TRAVEL_PLANNER_OFFICE")
+    if override:
+        return override if (os.path.isfile(override) or shutil.which(override)) else None
+    candidates = []
+    if sys.platform.startswith("win"):
+        candidates = [os.path.join(base, "LibreOffice", "program", "soffice.exe")
+                      for base in (os.environ.get("PROGRAMFILES"),
+                                   os.environ.get("PROGRAMFILES(X86)")) if base]
+    elif sys.platform == "darwin":
+        candidates = ["/Applications/LibreOffice.app/Contents/MacOS/soffice"]
+    for c in candidates:
+        if os.path.isfile(c):
+            return c
+    return shutil.which("soffice") or shutil.which("libreoffice")
+
+
+def print_pdf_office(office, doc, pdf_path):
+    """Print a rendered page to pdf_path with LibreOffice and a throwaway profile.
+
+    Returns None on success, otherwise a short reason for the warning."""
+    work = tempfile.mkdtemp(prefix="tp-pdf-office-")
+    try:
+        src = os.path.join(work, "pack.html")
+        made = os.path.join(work, "pack.pdf")
+        with open(src, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(_office_html(doc))
+        cmd = [office, "-env:UserInstallation=%s" % Path(work, "profile").resolve().as_uri(),
+               "--headless", "--norestore", "--infilter=HTML (StarWriter)",
+               "--convert-to", "pdf:writer_pdf_Export", "--outdir", work, src]
+        try:
+            proc = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                  timeout=120, check=False)
+        except subprocess.TimeoutExpired:
+            return "LibreOffice didn't finish within 2 minutes"
+        except OSError as exc:
+            return "LibreOffice couldn't start (%s)" % exc.strerror
+        if not (os.path.isfile(made) and os.path.getsize(made) > 0):
+            return "LibreOffice exited with code %s and wrote no PDF" % proc.returncode
+        with open(made, "rb") as fh:
+            if fh.read(5) != b"%PDF-":
+                return "LibreOffice wrote a file that isn't a PDF"
+        try:
+            shutil.copyfile(made, pdf_path)
+        except PermissionError:
+            raise PackError(5, "could not replace %s; is it open in a PDF viewer? Close it and "
+                               "run again" % pdf_path)
+        return None
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def _write(path, text):
     try:
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
@@ -511,7 +623,8 @@ def generate_offline_pack(payload, out_dir, stem, html_only=False, now=None):
                         "(day lines or notes); the traveler copy keeps them" % masked)
 
     browser = None if html_only else find_browser()
-    result = {"format": "html", "browser": browser, "masked_in_share": masked,
+    office = None if html_only else find_office()
+    result = {"format": "html", "browser": browser, "made_with": None, "masked_in_share": masked,
               "warnings": warnings, "files": {}}
     for kind, doc in (("traveler", traveler_html), ("share", share_html)):
         suffix = "offline" if kind == "traveler" else "share"
@@ -519,19 +632,31 @@ def generate_offline_pack(payload, out_dir, stem, html_only=False, now=None):
         pdf_path = os.path.join(out_dir, "%s-%s.pdf" % (stem, suffix))
         _write(html_path, doc)
         failure = print_pdf(browser, html_path, pdf_path) if browser else "no browser"
+        made_with = "browser"
+        if failure is not None and office:
+            office_failure = print_pdf_office(office, doc, pdf_path)
+            if office_failure is None:
+                if browser:
+                    warnings.append("the browser failed for the %s copy (%s); LibreOffice made "
+                                    "it instead" % (kind, failure))
+                failure, made_with = None, "libreoffice"
+            else:
+                failure = "%s; %s" % (failure, office_failure)
         if failure is None:
             os.remove(html_path)
             result["files"][kind] = os.path.abspath(pdf_path)
             result["format"] = "pdf"
+            if result["made_with"] != "libreoffice":
+                result["made_with"] = made_with
         else:
-            if browser:
+            if browser or office:
                 warnings.append("PDF printing failed for the %s copy (%s); kept HTML" % (kind, failure))
             result["files"][kind] = os.path.abspath(html_path)
     if result["files"] and any(p.endswith(".html") for p in result["files"].values()):
         if any(p.endswith(".pdf") for p in result["files"].values()):
             result["format"] = "mixed"
-        if not browser and not html_only:
-            warnings.append("no Chromium-family browser found; open the .html files and use "
+        if not browser and not office and not html_only:
+            warnings.append("no Chromium-family browser or LibreOffice found; open the .html files and use "
                             "Print > Save as PDF")
     return result
 
