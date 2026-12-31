@@ -91,7 +91,6 @@ The money lives in the standalone spending file (`<dest>-spending.xlsx`); the pl
 ```markdown
 ---
 plugin: travel-planner
-active_trip: tokyo-2026-09
 trips:
   - id: tokyo-2026-09
     trip_code: tyo
@@ -125,7 +124,7 @@ updated: 2026-06-13
 ```
 
 - **Write it** (ordinary Write tool) as soon as a trip is identified in intake — at the latest when the plan file is created. **Update it** when a plan filename, spending-file name, itinerary artifact, offline pack, trip status, linked trip savings, or connector choice changes; set a trip's `status: done` when its Follow-up wraps up. Record the user's app choice under that trip's `connectors` when they pick one — that name is what Sync State's Connector column uses.
-- **One entry per trip — never overwrite or delete entries.** Starting a new trip *appends* a new entry and repoints `active_trip`; it does not replace the previous trip, whose entry stays so its plan file remains discoverable. `active_trip` is the trip the current session is working on, and the default when the user doesn't say which.
+- **One entry per trip — never overwrite or delete entries.** Starting a new trip *appends* a new entry and does not replace the previous trip, whose entry stays so its plan file remains discoverable. The file doesn't say which trip is current; `which-trip.md` works that out. An old `active_trip` line is ignored, and removed at the next write.
 - **It doubles as the returning-user pointer:** Step 1 reads the `trips` list to find each trip's plan file instead of guessing.
 - **`itinerary_artifact` has four states.** A **URL** means a page is published for that trip — refresh *that* one, never publish a second; it also records that the user already approved the upload, so later refreshes don't re-ask. **`declined`** means they said no; honour it permanently and don't re-offer. **`unavailable`** means publishing isn't possible in their setup (plan, auth, provider, or org policy — see `itinerary-integration.md`); don't retry every session, and clear it if they say they've signed in. **Absent** means the trip predates the artifact default and hasn't been asked — that is the migration trigger. **Before treating it as absent, look for a page that already exists:**
   - a legacy `artifact_url` key on the entry, which sessions running a plugin older than v1.4.0 wrote;

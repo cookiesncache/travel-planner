@@ -38,7 +38,7 @@ Connected apps sync with the plan in both directions and are never the source of
 
 **Recording app writes.** Once you have the yes, and right before **every** batch of app writes, load the `travel-planner:sync-check` skill. Then make the writes and add their rows to the plan's `## Sync State` in the same turn. The skill turns on an end-of-turn check for that batch. Only the main conversation writes to the plan and to connected apps; the plugin's agents read and report.
 
-**Read `references/sync-protocol.md` before the first import or export in a session.** It has the full rules for asking, the gates, item IDs, the Sync State ledger, and the state file (`.claude/travel-planner.local.md`), which lists every trip and its plan file. If the conversation has been summarized, re-read the state file and the plan before any app write. What's on disk outranks your memory of the session.
+**Read `references/sync-protocol.md` before the first import or export in a session.** It has the full rules for asking, the gates, item IDs, the Sync State ledger, and the state file (`.claude/travel-planner.local.md`), which lists every trip and its plan file. When it isn't clear which trip a request is about, read `references/which-trip.md`. If the conversation has been summarized, re-read the state file and the plan before any app write. What's on disk outranks your memory of the session.
 
 ## Capabilities
 
