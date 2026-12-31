@@ -91,7 +91,7 @@ Build the day-by-day content and everything made from it:
 - **What each stay includes**, looked up and never taken from the rate label.
 - **The itinerary page** on claude.ai, by default. Publishing uploads the plan and its confirmation numbers to Anthropic's servers, so **ask before the first publish of each trip**.
 - **More to do**, from the read-only `activity-discovery` agent, for the user to pick from (`references/discovery-integration.md`).
-- **Changes during the trip:** log each cut in `## Cut log` with its reason, and keep an existing offline pack up to date.
+- **Changes during the trip:** log each cut in `## Cut log` with its reason, and keep an existing offline pack and scheduled briefings up to date.
 
 ### Step 3: Feasibility (`references/feasibility-integration.md`)
 
@@ -111,4 +111,4 @@ Import from the task app first. Then compare the plan's tasks with `references/t
 
 ### Step 7: Reminders (`references/reminder-integration.md`)
 
-Offer reminders for time-sensitive tasks still ahead, in one question (gate 2). Include a heads-up the day before any check-in that likely includes a meal, and offer the morning briefing for the trip's days. If more than one app can remind, ask which to use.
+Offer reminders for time-sensitive tasks still ahead, in one question (gate 2). Include a heads-up the day before any check-in that likely includes a meal, and offer the morning briefing for the trip's days. If more than one app can remind, propose the task app first.

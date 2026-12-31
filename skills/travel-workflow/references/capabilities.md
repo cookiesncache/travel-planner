@@ -48,4 +48,4 @@ Rules for every use:
 
 ## Reminders
 
-Set reminders for time-sensitive prep tasks. Options: calendar alert, due-dated task in the task app, or scheduled-task session capability. If more than one of these is available, ask the user which to use for reminders rather than choosing for them. See `reminder-integration.md` for full guidance.
+Set reminders for time-sensitive prep tasks. Options: a due-dated task in the task app, a calendar alert, or a scheduled task. Propose them in that order, and let the user pick another (see `reminder-integration.md` → `## Choosing the capability`).

@@ -18,6 +18,8 @@ Build out the plan from what Step 1 gathered, and confirm updates before writing
 
 **An offline pack stays current.** If the trip's state-file entry records an `offline_pack`, regenerate both PDFs as part of any confirmed change to bookings, stays, fixed times or `## Emergency & contacts`, and say in one line to replace the copy on the phone. They're local files, so this needs no separate confirmation (`offline-pack.md` → `## Keeping it current`). The first pack is made on request (`/travel-planner:offline`, "a printable itinerary", "something to send my mom") or through the offer in Step 1.
 
+**Scheduled briefings stay current.** If the trip's `daily_briefing` lists routines, renew the copies a confirmed change touches, in the same turn (`briefing-copies.md` → `## Renew the copies`).
+
 **Changes during the trip.**
 - When the traveler drops a stop or downgrades a booking, record it in `## Cut log` with one reason code, and strike it through in its day (see `## Cut log` below).
 - When a day's stops change, re-run the route-order check for that day, and note any `+X min round trip` backtrack before the traveler sets off (`feasibility-integration.md` → `## Route order and backtracks`).
