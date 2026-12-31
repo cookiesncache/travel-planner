@@ -1,6 +1,6 @@
 ---
 name: activity-discovery
-description: Use this agent to surface events, activities, and dining matched to the trip's destinations, dates, and the traveler's context — a broad candidate set the user picks from, returned as a structured digest. Typical triggers include Step 2 itinerary enrichment after the baseline plan exists, "find me more to do in X", and a targeted re-search for swaps during the feasibility loop. Read-only: it searches the web and reads the plan and reports — it never writes the plan, books, or touches a connector. See "When to invoke" in the agent body.
+description: "Use this agent to surface events, activities, and dining matched to the trip's destinations, dates, and the traveler's context — a broad candidate set the user picks from, returned as a structured digest. Typical triggers include Step 2 itinerary enrichment after the baseline plan exists, \"find me more to do in X\", and a targeted re-search for swaps during the feasibility loop. Read-only: it searches the web and reads the plan and reports — it never writes the plan, books, or touches a connector. See \"When to invoke\" in the agent body."
 model: inherit
 color: green
 tools: ["Read", "Grep", "Glob", "WebSearch", "WebFetch"]

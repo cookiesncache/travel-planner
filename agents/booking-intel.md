@@ -1,6 +1,6 @@
 ---
 name: booking-intel
-description: Use this agent to scan the user's email for trip-relevant booking confirmations AND cancellations/changes, cross-referenced against the travel plan, and return a structured digest. Typical triggers include the Step 1 reconcile for a returning user, "did my booking for X come through?", "any cancellations I missed?", and a standalone inbox scan. Read-only: it searches and reads email and reports — it never sends, labels, or deletes email, and never writes the plan or a connector. See "When to invoke" in the agent body.
+description: "Use this agent to scan the user's email for trip-relevant booking confirmations AND cancellations/changes, cross-referenced against the travel plan, and return a structured digest. Typical triggers include the Step 1 reconcile for a returning user, \"did my booking for X come through?\", \"any cancellations I missed?\", and a standalone inbox scan. Read-only: it searches and reads email and reports — it never sends, labels, or deletes email, and never writes the plan or a connector. See \"When to invoke\" in the agent body."
 model: inherit
 color: blue
 ---
