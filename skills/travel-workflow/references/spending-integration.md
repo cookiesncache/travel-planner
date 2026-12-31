@@ -100,25 +100,24 @@ The user edits inputs; the formulas calculate. Make the difference visible:
 
 Generate (and regenerate) the file with `generate_spending_xlsx.py` (see "Running the script at runtime"). It takes the `## Bookings` rows + native totals, deposits, balance dates, verified charges, FX rates + the Trip budget + the home currency and writes the schema above. The key contract:
 
-- Formulas are written as **strings** — openpyxl does **not** compute a cached result. Any spreadsheet app recalculates on open (so a user always sees correct totals); only a *programmatic* read of the totals needs the recalc pre-flight below.
+- **Totals are stored in the file when LibreOffice is installed.** The script writes the formulas, then has LibreOffice calculate them, so a preview on a phone or in a chat shows the totals too. It keeps the calculated file only when every input, formula and dropdown came through unchanged and no formula gives an error. Its output says `recalculated with LibreOffice`, or why not.
 - **Regeneration keys on ID.** `## Bookings` drives the identity rows (A–E); **Total, Deposit, Balance due by, Charge verified, the FX rate, and the Trip budget are inputs** — when regenerating an existing file, the script reads them back **by ID and by header name** and preserves them, so a user's hand-entered value isn't clobbered (and a pre-1.6 file migrates). Append new IDs; update labels in place; never renumber or duplicate a row. (Item IDs are never reused — see `sync-protocol.md` — so a stale preserved value can't attach to a different booking.)
 - **Inputs are coerced and validated**: amounts and rates are parsed to numbers (an unparseable or blank value becomes "unknown" → blank, never silently 0); every booking must carry a non-empty `id` (the script errors loudly otherwise).
 - Formula ranges and the summary block **grow with the booking count** — there is no fixed row ceiling.
 - The script is the single source of the cell layout — if the schema changes, change it there so every generated file stays consistent.
 
-## Recalc pre-flight (recommended)
+## Reading the totals back
 
-openpyxl writes formula strings with no cached values, but **every spreadsheet app recalculates on open** (LibreOffice, Excel, Numbers, Google Sheets), so a user opening `<dest>-spending.xlsx` always sees correct totals. The pre-flight below is therefore *not* required for the user — run it when you want to **read the totals back programmatically** or **catch a formula typo before sharing the file**:
-
-```
-soffice --headless --calc --convert-to xlsx --outdir "$(mktemp -d)" <dest>-spending.xlsx
-```
-
-Convert into a **temporary directory** (never the file's own directory — `--convert-to xlsx` would otherwise overwrite the canonical source). Open the recalculated copy and confirm: Trip total = the sum of known home totals, Remaining = Trip budget − Trip total, Still due at property = the sum of `pay at property` balances, Balance still to be charged = the sum of `deposit paid` balances, and **no** formula cell shows `#NAME?`, `#REF?`, or `#DIV/0!`. The canonical file stays untouched. If `soffice` isn't installed, opening the file once in Google Sheets (which recalculates on open) is the no-install fallback.
+- **The script said `recalculated with LibreOffice`:** read the totals straight from the file (openpyxl with `data_only=True`). Confirm: Trip total = the sum of known home totals, Remaining = Trip budget − Trip total, Still due at property = the sum of `pay at property` balances, Balance still to be charged = the sum of `deposit paid` balances.
+- **It said the totals aren't stored:**
+  - Every spreadsheet app calculates them when the file is opened, so the file is still right.
+  - Work out the plan's `## Spending` line from the bookings yourself.
+  - If you attach the file, add that a preview may show blank totals until it's opened in a spreadsheet app.
+  - If the reason is `formula errors`, fix those before sharing the file.
 
 ## Optional CSV export
 
-On request, emit a read-only `<dest>-spending.csv` of the data rows plus the recalculated summary values — a maximally-portable, plain-text snapshot. Generate it from the **recalculated** file (so its totals are real numbers, not formula strings) and label it point-in-time: the xlsx remains canonical and editable; the CSV is a frozen export.
+On request, emit a read-only `<dest>-spending.csv` of the data rows plus the recalculated summary values — a maximally-portable, plain-text snapshot. Take the totals from a file whose totals are stored (see above), so they are real numbers and not formula strings, and label it point-in-time: the xlsx remains canonical and editable; the CSV is a frozen export.
 
 ## When it's generated and updated
 

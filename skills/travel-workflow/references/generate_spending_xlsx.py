@@ -26,8 +26,11 @@ Payment status is evidence-based (see email-integration.md):
 
 Contract (see spending-integration.md):
   * Formulas are written as STRINGS — openpyxl does not compute cached results.
-    Any spreadsheet app recalculates on open; recalc-validate (e.g. LibreOffice
-    headless into a temp dir) if you need to read the totals back programmatically.
+    When LibreOffice is installed, the new file is recalculated with it, so
+    previews that don't calculate (a phone, a chat attachment) show the totals
+    too. The recalculated file is used only if every input and formula came
+    through unchanged. Without LibreOffice, totals appear once a spreadsheet app
+    opens the file.
   * Regeneration keys on ID: `## Bookings` drives the identity rows; the money
     inputs (Total, Deposit, Balance due by, Charge verified, FX rate) and the
     Trip budget are user-editable INPUTS, preserved by ID across regen so
@@ -77,7 +80,10 @@ import datetime as _dt
 import json
 import os
 import shutil
+import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -396,6 +402,70 @@ def _read_existing_inputs(path):
     return inputs, budget, current
 
 
+def _find_office():
+    override = os.environ.get("TRAVEL_PLANNER_OFFICE")
+    if override:
+        return override if (os.path.isfile(override) or shutil.which(override)) else None
+    candidates = []
+    if sys.platform.startswith("win"):
+        candidates = [os.path.join(base, "LibreOffice", "program", "soffice.exe")
+                      for base in (os.environ.get("PROGRAMFILES"),
+                                   os.environ.get("PROGRAMFILES(X86)")) if base]
+    elif sys.platform == "darwin":
+        candidates = ["/Applications/LibreOffice.app/Contents/MacOS/soffice"]
+    for c in candidates:
+        if os.path.isfile(c):
+            return c
+    return shutil.which("soffice") or shutil.which("libreoffice")
+
+
+def _contents(path):
+    """Everything typed or calculated in the file, except the results."""
+    wb = load_workbook(path)
+    cells = {(ws.title, c.coordinate): c.value for ws in wb for row in ws for c in row
+             if not _blank(c.value)}
+    lists = {(ws.title, str(dv.sqref), dv.formula1) for ws in wb
+             for dv in ws.data_validations.dataValidation}
+    return cells, lists
+
+
+def recalculate(path):
+    """Store the formulas' results in the file, using LibreOffice.
+
+    Returns (done, message). The file is replaced only when every input, formula
+    and dropdown came through unchanged and no formula gives an error; otherwise
+    it stays as written."""
+    office = _find_office()
+    if not office:
+        return False, "LibreOffice isn't installed"
+    work = tempfile.mkdtemp(prefix="tp-recalc-")
+    try:
+        src, out = os.path.join(work, "in.xlsx"), os.path.join(work, "out")
+        shutil.copyfile(path, src)
+        cmd = [office, "-env:UserInstallation=%s" % Path(work, "profile").resolve().as_uri(),
+               "--headless", "--norestore", "--calc", "--convert-to", "xlsx",
+               "--outdir", out, src]
+        try:
+            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=120, check=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return False, "LibreOffice didn't run (%s)" % type(exc).__name__
+        made = os.path.join(out, "in.xlsx")
+        if not os.path.isfile(made):
+            return False, "LibreOffice wrote no file"
+        if _contents(made) != _contents(path):
+            return False, "LibreOffice changed a value or formula"
+        results = load_workbook(made, data_only=True)
+        errors = ["%s!%s %s" % (ws.title, c.coordinate, c.value) for ws in results
+                  for row in ws for c in row if c.data_type == "e"]
+        if errors:
+            return False, "formula errors: %s" % ", ".join(errors[:5])
+        shutil.copyfile(made, path)
+        return True, "recalculated with LibreOffice"
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def generate_spending_xlsx(bookings, budget=None, home_currency="USD",
                            out_path="spending.xlsx", preserve_existing_inputs=True,
                            actuals=None):
@@ -581,6 +651,9 @@ def generate_spending_xlsx(bookings, budget=None, home_currency="USD",
     ws.column_dimensions["K"].width = 28                 # summary labels sit in K
 
     wb.save(out_path)
+    done, message = recalculate(out_path)
+    print(message if done else "totals not stored in the file (%s); they appear when a "
+                               "spreadsheet app opens it" % message)
     return out_path
 
 
