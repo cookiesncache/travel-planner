@@ -18,7 +18,7 @@ Two rules hold on both paths:
 
 ### 1. Find the trip
 
-Read `.claude/travel-planner.local.md` if it exists. Its `trips` list names every known trip and its plan file, with `active_trip` as the default (see `sync-protocol.md`). If the request could match more than one trip, ask which they mean.
+Read `.claude/travel-planner.local.md` if it exists. Its `trips` list names every known trip and its plan file. Work out which one the request is about as `which-trip.md` describes.
 
 If the state file is missing, scan the project directory for `*-itinerary.md` plan files before concluding there's nothing. Only if none is found anywhere, say so and ask whether to start fresh.
 

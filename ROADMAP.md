@@ -2,6 +2,17 @@
 
 > This repo is public. Examples here and in the plugin's files are made up, and results from real trips are described without names, places, dates or amounts. Keep it that way: the expected figures for a replay stay with the maintainer's private trip files.
 
+## The plugin works out which trip you mean — built, not released (planned for v2.0.0)
+
+The state file named one `active_trip`, and commands fell back to it. That could go stale when the traveler switched trips, and then the plugin would answer about the wrong one. There's no stored default any more.
+
+**Decisions.**
+- **One rule, in one file** (`which-trip.md`): what the traveler says, then trip dates, then a question when two trips still fit. Every command uses it. The five that only said "the current trip" had no rule before.
+- **Several trips coming up:** a read-only answer uses the soonest and names it. Anything that changes a plan, calendar or task asks first. A wrong snapshot is easy to spot, while a wrong write has to be undone.
+- **Dates come from the plan files,** so the state file doesn't hold a second copy.
+- **Old state files:** a leftover `active_trip` line is ignored, and removed the next time the file is saved for another reason.
+
+---
 ## Catching up with Claude: short skill, asking without a card, a quieter check — ✅ implemented (2026-12-29, v1.12.0)
 
 Claude has changed around the plugin, and four parts of it no longer fit. This release fixes those, closes an open item from v1.10.1, and adds no new features. Where trips live (this folder, a project or Google Drive) is left for 2.0.

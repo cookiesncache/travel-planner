@@ -3,7 +3,11 @@ description: Enrich the plan and keep it realistic — runs the adversarial disc
 argument-hint: [optional: destination/day to focus the loop on]
 ---
 
-Run the **adversarial enrichment loop** on the current plan — turn a thin itinerary into an *enriched but realistic* one, without re-doing intake. Engage the `travel-planner:travel-workflow` skill for its rules on asking and on the two gates, and follow `## Running the loop` in its `references/feasibility-integration.md`. Run only these steps:
+Run the **adversarial enrichment loop** on the current plan — turn a thin itinerary into an *enriched but realistic* one, without re-doing intake. Engage the `travel-planner:travel-workflow` skill for its rules on asking and on the two gates, and follow `## Running the loop` in its `references/feasibility-integration.md`.
+
+If it isn't clear which trip this is about, pick it as described here: @${CLAUDE_PLUGIN_ROOT}/skills/travel-workflow/references/which-trip.md
+
+Run only these steps:
 
 1. Invoke `activity-discovery` to surface Events / Activities / Dining; the user multi-selects and picks are added via gate 1.
 2. Invoke `feasibility-check` on the enriched plan; surface any conflicts (pacing / weather / budget / safety / legality / route) with concrete rebalancing options.
