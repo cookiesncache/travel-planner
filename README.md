@@ -40,7 +40,7 @@ Adapts based on who's traveling, whether you have kids, and what's happening wit
 - money due at the property;
 - what to do tonight for tomorrow.
 
-Tell it you're running late, or that a stop is closed, and it re-plans the rest of the day. It offers the smallest change that still fits and lets you pick, and it never cancels a booking for you. If your setup can run scheduled tasks that can read your plan file, it can deliver the briefing each morning of the trip.
+Tell it you're running late, or that a stop is closed, and it re-plans the rest of the day. It offers the smallest change that still fits and lets you pick, and it never cancels a booking for you. If your setup can run scheduled tasks, it can deliver the briefing each morning of the trip.
 
 📄 Your itinerary is published as a **Claude artifact** by default — a live private page on claude.ai you can read in a browser and send to someone at home, refreshed as the plan changes. The markdown plan file underneath stays the source of truth, so the page can never drift into a second, conflicting copy. Worth knowing: publishing uploads your day-by-day plan and booking confirmation numbers to Anthropic's servers, so the plugin asks before the first publish of each trip, and the page stays private to you until *you* choose to share it. It needs a signed-in Pro/Max/Team/Enterprise session; without one, everything still works and the plan stays local. Already have a trip planned? You'll be offered a page once — say no and nothing changes.
 
@@ -48,7 +48,7 @@ Tell it you're running late, or that a stop is closed, and it re-plans the rest 
 - **Your copy:** emergency contacts (local emergency number, the nearest 24-hour ER for each night, your embassy when abroad, roadside assistance), every booking with its confirmation number, address, phone and check-in times, the day by day, and what's due in person. Save it to your phone and it works in a dead zone.
 - **A share copy for someone at home:** the same trip, where you're staying each night and how to reach those places, with confirmation numbers, booking references, money and door codes removed. The removal is enforced by the generator, not left to chance.
 
-Both are made from the plan and marked with the time they were made. When a booking or a fixed time changes, they're regenerated, and you're reminded to replace the copy on your phone. The plugin never sends or uploads either file; you share the copy yourself. PDFs are printed by the Edge or Chrome already on your computer, with nothing to install. Without one, you get HTML files to print from any browser.
+Both are made from the plan and marked with the time they were made. When a booking or a fixed time changes, they're regenerated, and you're reminded to replace the copy on your phone. The plugin never sends or uploads either file; you share the copy yourself. PDFs are made with the Edge or Chrome already on your computer, or with LibreOffice when there's no browser. With neither, you get HTML files to print from any browser.
 
 💰 Your trip's money lives in a **standalone spending spreadsheet** with live formulas — budget, trip total, what's left, what's still due at the property, and deposit balances still to be charged, all recalculating the moment you change an amount. It handles **multiple currencies**, converting each booking into your home currency while keeping the original foreign amounts. It opens and recalculates in LibreOffice, Apple Numbers, Google Sheets, or Excel (no proprietary software needed): you edit the amounts and the budget, the totals take care of themselves. Each booking is logged at its full total even when you've only paid a deposit, and it's only marked paid when a receipt or card charge shows it — a "Prepaid" rate label doesn't count. The plan itself keeps just a one-line summary and a pointer to the file, so the numbers live in exactly one place and never drift between copies.
 
@@ -95,21 +95,22 @@ This is used read-only, after the trip, to see what each booking was actually ch
 
 ## 🤝 Keep a trip in Claude Duet
 
-If you use [Claude Duet](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet), you can plan a trip in one of its channels and keep the plan file there. Add the plugin to your Claude account first (see **How to install**).
+If you use [Claude Duet](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet), you can plan a trip in one of its channels, and the trip's files live there. Add the plugin to your Claude account first (see **How to install**).
 
-1. Use one channel for your trips, such as "Travel".
-2. Ask Duet to save the plan in a folder there: *"Plan my Coast Road Trip and save the plan in a travel-plans folder."*
-3. When you come back, name the trip: *"Open the Coast Road Trip plan and move dinner to 8 pm."*
-4. To see the file yourself, ask for it: *"Send me the current plan."* Duet attaches a copy. **That copy doesn't update,** so ask for a fresh one after a change.
+1. Use one channel for all your trips, such as "Travel". Files stay with their channel.
+2. Tell it about the trip: *"Plan my Coast Road Trip."* The plugin saves the plan, the spending spreadsheet and the offline pack in the channel's `travel-plans` folder, with a list of your trips.
+3. When you come back, just ask. The plugin works out which trip you mean, and asks if two could fit: *"Move dinner in Port Haven to 8 pm."*
+4. To see a file yourself, ask for it: *"Send me the current plan."* Duet attaches a copy. **That copy doesn't update,** so ask for a fresh one after a change.
+
+**Bring a trip over.** Attach the plan and its spending spreadsheet in the channel and say *"Move this trip here."* The plugin checks that they belong together, asks once, and saves them. From then on the channel has the live copy.
+
+**A briefing each morning.** Say yes when it's offered, and each day of the trip gets its own scheduled briefing. Scheduled runs in Duet can't open the trip's files, so each one carries a short copy of its day, without confirmation numbers or amounts. When you change the plan, the plugin updates the copies it affects. Every briefing says when its copy was made. For the live version, ask *"What's the plan today?"* in the channel.
 
 Worth knowing:
-- **This is lightly tested,** on two short made-up trips. The plan file was still there the next day, edits to the plan and the spending spreadsheet were saved, and the feasibility check ran. A full trip hasn't been tried in Duet yet.
-- **Don't rely on a scheduled morning briefing in Duet yet.** In our test it ran on time but couldn't read the saved plan. Ask *"What's the plan today?"* in the channel instead.
-- The offline pack comes out as HTML files when Duet has no browser to print PDFs with. Ask Duet to convert them, or open one and print it to PDF yourself.
-- Totals in the spending spreadsheet may look blank in a preview. Open the file in a spreadsheet app to see them.
-- The "generated" time on the offline pack can be in UTC, so an evening pack may show the next day's date.
-- So far, an attachment is the only way we've found to open the file.
-- Duet keeps the file on its computer in the cloud, not on yours. We haven't found a stated limit on how long files are kept, and deleting your Duet data may remove them. Save your own copy before you travel.
+- **This is lightly tested,** on short made-up trips. The plan was still there the next day, and edits were saved. For the briefing, one scheduled run was changed about 15 minutes ahead and used the new text. A change closer to the time, and briefings for a whole real trip, haven't been tried.
+- So far, an attachment is the only way we've found to open the files.
+- Your saved settings may not reach Duet. The plugin asks for your home airport and other defaults there, and offers to keep them in the trips folder.
+- Duet keeps the files on its computer in the cloud, not on yours. We haven't found a stated limit on how long they're kept, and deleting your Duet data may remove them. Save your own copy before you travel.
 
 ---
 
@@ -150,7 +151,7 @@ Your plan file carries a **Sync State** section: a small ledger of what's synced
 
 Worth knowing:
 - The first time trip details are about to go to an app, Claude Code may ask whether to use the skill `travel-planner:sync-check`. That's the check above. Choose "don't ask again" to approve it for that folder. If you say no, Claude still records its changes, just without the automatic check.
-- The plugin keeps a small state file at `.claude/travel-planner.local.md` in your project so it can find your trip across sessions. If the project is a git repository, add `*.local.md` to `.gitignore`.
+- The plugin keeps a small state file at `.claude/travel-planner.local.md` in your project so it can find your trip across sessions. If the project is a git repository, add `*.local.md` to `.gitignore`. In a shared folder, such as a Claude Duet channel, the same list is a visible file in the `travel-plans` folder.
 
 ---
 
@@ -178,7 +179,7 @@ Then start a new session so the plugin loads. To save your home airport and othe
 
 ## 🔄 How to update
 
-- **On your Claude account:** on [your plugins page](https://claude.ai/customize/plugins), choose **Check for updates** for the marketplace. You can also turn on **Sync automatically** there.
+- **On your Claude account:** on [your plugins page](https://claude.ai/customize/plugins), choose **Check for updates** for the marketplace. This is also the copy Claude Duet uses. **Sync automatically** alone isn't enough: in our experience it doesn't pick up new releases of this plugin.
 - **In Claude Code:** run `claude plugin update travel-planner@cookiesncache-marketplace` in your terminal. To get updates on their own, run `/plugin`, open **Marketplaces**, select the marketplace, and turn auto-update on ([details](https://code.claude.com/docs/en/plugins/install#keep-plugins-updated)).
 
 These are two separate copies, so update the one you use. Then start a new session so the new version loads.
@@ -193,7 +194,7 @@ Just mention a trip:
 - *"Planning a road trip, what am I missing?"*
 - *"Can you set up my Portugal trip in Todoist?"*
 
-Or use a slash command for a direct entry point:
+Or type a skill's name for a direct entry point:
 
 *Run the flow:*
 - `/travel-planner:plan` — start a new trip from scratch

@@ -3,7 +3,7 @@
 
 The spending tracker's money lives here, in a standalone XLSX with LIVE FORMULAS,
 not in a hand-recalculated markdown table. See spending-integration.md for the
-schema, the source-of-truth rules, and the recalc pre-flight step.
+schema, the source-of-truth rules, and how to check the totals.
 
 Mixed-currency model (convert-to-home):
   Each booking keeps its NATIVE amount + currency (the real foreign figure,

@@ -2,15 +2,41 @@
 
 > This repo is public. Examples here and in the plugin's files are made up, and results from real trips are described without names, places, dates or amounts. Keep it that way: the expected figures for a replay stay with the maintainer's private trip files.
 
-## The plugin works out which trip you mean — built, not released (planned for v2.0.0)
+## Trips in a Claude Duet channel, and no more active trip — ✅ implemented (2026-12-31, v2.0.0)
 
-The state file named one `active_trip`, and commands fell back to it. That could go stale when the traveler switched trips, and then the plugin would answer about the wrong one. There's no stored default any more.
+A trip can now live in a Claude Duet channel, with everything the plugin does on a computer. It's a major version because two things that people may rely on changed: the state file has no `active_trip`, and the commands are skills.
 
-**Decisions.**
+**Which trip is meant.** The state file named one `active_trip`, and commands fell back to it. That went stale when the traveler switched trips. There's no stored default any more.
 - **One rule, in one file** (`which-trip.md`): what the traveler says, then trip dates, then a question when two trips still fit. Every command uses it. The five that only said "the current trip" had no rule before.
 - **Several trips coming up:** a read-only answer uses the soonest and names it. Anything that changes a plan, calendar or task asks first. A wrong snapshot is easy to spot, while a wrong write has to be undone.
 - **Dates come from the plan files,** so the state file doesn't hold a second copy.
 - **Old state files:** a leftover `active_trip` line is ignored, and removed the next time the file is saved for another reason.
+
+**Where a trip lives** (`trip-home.md`).
+- **A trip lives where it's planned.** There's no setting. In a channel or a Claude Project, the files go in `/mnt/project-files/travel-plans/`, with the trips list as `trips.md`, because hidden files there may not last.
+- **One home, one live plan.** A trip can be brought over from a computer. The plugin checks the files belong together and never merges two plans on its own.
+- **People see attachments.** An attached copy doesn't update, so the plugin says so after a change.
+
+**The morning briefing runs from a copy** (`briefing-copies.md`).
+- **Why:** scheduled runs in a channel start without its shared folder. In tests on December 30, 2026, a routine and a reminder both failed to find the plan.
+- **How:** each trip day gets a one-time routine that carries a short copy of the day. A plan change updates the routines it affects. If an update fails, that day's routine is turned off.
+- **Why not one repeating routine:** only a one-time routine has been tested.
+
+**The files work without a browser or a spreadsheet app.**
+- Offline PDFs are made with LibreOffice when there's no Edge or Chrome.
+- The pack shows the traveler's time zone (`--tz`), because Duet's clock is UTC.
+- LibreOffice calculates the spending totals when it's installed, so previews show them.
+
+**Commands are skills** with the same names, since [Claude Code merged the two](https://code.claude.com/docs/en/skills). `/travel-planner:today` and the rest work as before.
+
+**Tests.**
+- In a Duet channel, with a made-up trip: files kept to the next day, edits saved, a share copy with no confirmation numbers, and one routine changed about 15 minutes before it ran.
+- In CI: strict validation, the reference check, and the pack and spreadsheet demos with and without a browser.
+- All 11 former commands loaded by name against a local stand-in for the API.
+
+**Open.**
+- A whole real trip in a channel, a briefing changed close to its run time, and web search inside a scheduled run.
+- The new instructions haven't been run with a real model outside those channel tests, which used v1.12.0.
 
 ---
 ## Catching up with Claude: short skill, asking without a card, a quieter check — ✅ implemented (2026-12-29, v1.12.0)
@@ -457,7 +483,7 @@ The plugin reads an absent `itinerary_artifact` as "never offered". On the next 
   - **Item 7:** with 3 cuts across 3 reasons, the wrap-up reports and proposes nothing. With 4 `time` cuts out of 5, it proposes one `pace_adjustment` ("max 4 planned stops per day") under gate 1, placed at the top level of the state file.
 - **Not run at the time:** a LibreOffice recalc of the spending file (not installed on the test machine). Done on 2026-12-29: every demo total matched.
 
-**Distribution.** On 2026-11-30 the `claude-plugins` marketplace entry dropped its SHA pin, which had held users at v1.3.1, so it now follows `main`. **A release is now just a `version` bump in `plugin.json` pushed to `main`.** Users get an update only when the version changes, so every user-facing change needs a bump.
+**Distribution.** On 2026-11-30 the `claude-plugins` marketplace entry dropped its SHA pin, which had held users at v1.3.1, so it now follows `main`. **A release is now just a `version` bump in `plugin.json` pushed to `main`.** Users get an update only when the version changes, so every user-facing change needs a bump. *Corrected 2026-12-29: that covers copies installed in Claude Code. A copy on a Claude account also needs **Check for updates** on the marketplace; automatic sync didn't pick up three releases.*
 
 ---
 ## Traveler defaults via `userConfig` — ✅ implemented (2026-11-29, v1.7.0)
