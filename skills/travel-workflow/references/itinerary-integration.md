@@ -6,7 +6,7 @@ The full instructions for **Step 2**: building the plan's day-by-day content, an
 
 Build out the plan from what Step 1 gathered, and confirm updates before writing them (gate 1).
 
-1. **Write the plan file.** It's always a named markdown file, such as `tokyo-itinerary.md`, even when an itinerary app is connected and even when the itinerary page is published. Use lowercase, hyphens for spaces, and no special characters. For several destinations, use the first or main one. For a returning user, update the existing files in place; never regenerate them from scratch.
+1. **Write the plan file** in the trip's home (`trip-home.md`). It's always a named markdown file, such as `tokyo-itinerary.md`, even when an itinerary app is connected and even when the itinerary page is published. Use lowercase, hyphens for spaces, and no special characters. For several destinations, use the first or main one. For a returning user, update the existing files in place; never regenerate them from scratch.
 2. **Give it its standing sections:** `## Bookings` (identity, no amounts), a one-line `## Spending`, and `## Sync State` at the end. Every item carries an inline ID (see `sync-protocol.md`). When the file is first created:
    - seed `## Sync State` with a `declined` row for anything the user declined during intake, and a `cancelled` row for a booking that turned out to be cancelled;
    - make sure `.claude/travel-planner.local.md` lists this trip in `trips`, so later sessions can find it. Append to the list; never overwrite other trips.

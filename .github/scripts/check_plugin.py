@@ -17,8 +17,8 @@ SKILL = ROOT / "skills/travel-workflow/SKILL.md"
 REFERENCES = ROOT / "skills/travel-workflow/references"
 MAX_SKILL_CHARS = 16_000  # about 4,000 tokens, which leaves some room
 
-# File names that stand for a traveler's own plan, not a file in this repo.
-PLAN_FILE = re.compile(r"itinerary\.md$|^coast-road-trip\.md$")
+# File names that stand for a traveler's own files, not a file in this repo.
+PLAN_FILE = re.compile(r"itinerary\.md$|^(?:coast-road-trip|trips|traveler-defaults)\.md$")
 
 FILE = r"`(?P<path>(?:\.\./travel-workflow/)?(?:references/)?)(?P<file>[a-z_-]+\.(?:md|py))`"
 SECTION = re.compile(FILE + r"(?:\s*→|,)?\s*\(?`#{2,4} (?P<section>[^`]+)`")

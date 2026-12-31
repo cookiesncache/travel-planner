@@ -86,7 +86,7 @@ The money lives in the standalone spending file (`<dest>-spending.xlsx`); the pl
 
 ## The state file
 
-`.claude/travel-planner.local.md` in the project directory marks travel planning active and locates the plan across sessions:
+`.claude/travel-planner.local.md` in the project directory marks travel planning active and locates the plan across sessions. In a shared folder (Claude Duet, Claude Projects) the same content goes in a visible `trips.md` instead (see `trip-home.md`):
 
 ```markdown
 ---
@@ -136,6 +136,7 @@ updated: 2026-06-13
 - **`offline_pack`** records the offline pack: the two files and when they were generated, or `declined`. Absent means not yet offered. Never re-offer after `declined`; the traveler can still ask. A recorded pack is what makes later plan changes regenerate it (see `offline-pack.md`). The files are local, like the spending file, so they get no Sync State rows; if both files are gone, treat the pack as absent and don't regenerate unasked.
 - **`trip_savings`** is a read-only link to where the trip's savings are tracked in the traveler's finance app: `kind: category` for their travel budget category (the default), or `kind: goal` for a savings goal they created, used only when there's no travel category or they asked for that goal. It holds the app, the kind, the ID, and the name. It's written only after the traveler says yes and confirms the source, and removed if they unlink it. The plugin only reads its progress and never writes to it, so it gets no `## Sync State` row, the same as any finance-app read (see `finance-checks.md`). **A legacy `savings_goal` key** (v1.10.0) is read as `trip_savings` with `kind: goal`, and renamed on the next write.
 - **`pace_adjustment` is the one cross-trip field.** It belongs to the traveler, not a trip, so it sits at the top level. Only a Follow-up wrap-up writes it, and only after the user approves the proposal under gate 1; a new approval replaces the old value. The next trip's intake reads it as the default pace and Step 3 passes it to `feasibility-check`. Absent means no adjustment.
+- **`home`** says where the trip's live files are: `shared` or `computer` (see `trip-home.md`). Absent means the place where the list was found.
 - Users should gitignore `*.local.md` (README note).
 
 ## After compaction
