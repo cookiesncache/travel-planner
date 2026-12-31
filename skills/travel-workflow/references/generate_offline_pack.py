@@ -44,7 +44,7 @@ Payload (all text fields are plain strings; **bold** is honored):
   }
 
 Usage:
-  python generate_offline_pack.py pack.json <out-dir> <stem> [--html-only]
+  python generate_offline_pack.py pack.json <out-dir> <stem> [--html-only] [--tz Area/City]
   python generate_offline_pack.py --demo
 
 Prints a JSON result: the files written, their format (pdf | html | mixed), the
@@ -52,6 +52,10 @@ browser found, what made the PDFs (browser | libreoffice), how many strings were
 masked in the share copy, and any warnings.
 Exit codes: 0 ok · 2 usage · 3 share copy failed its leak check · 4 refused
 payload · 5 could not write a file (e.g. the PDF is open in a viewer).
+
+--tz is the traveler's time zone, for the "generated" time on both copies. In the
+cloud the computer's clock is UTC, so without it an evening pack can carry the
+next day's date. The zone is printed beside the time either way.
 """
 
 import datetime
@@ -64,6 +68,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.parse
+import zoneinfo
 from pathlib import Path
 
 SHARE_DROP_BOOKING = ("confirmation", "refs", "pay_in_person", "notes", "access")
@@ -189,10 +194,25 @@ def _map(address):
         q, _fmt(address))
 
 
+def _now(tz, warnings):
+    """The current time in the traveler's zone, or on this computer's clock."""
+    if tz:
+        try:
+            return datetime.datetime.now(zoneinfo.ZoneInfo(tz))
+        except (zoneinfo.ZoneInfoNotFoundError, ValueError, OSError):
+            # a misspelled name, or Windows without the tzdata package
+            warnings.append("time zone %r isn't available here; the copies show this "
+                            "computer's time instead" % tz)
+    return datetime.datetime.now().astimezone()
+
+
 def _generated_label(now):
     hour = now.hour % 12 or 12
-    return "%s %d, %d %d:%02d %s" % (now.strftime("%b"), now.day, now.year, hour,
-                                     now.minute, "AM" if now.hour < 12 else "PM")
+    zone = now.tzname() or ""
+    if re.match(r"[+-]\d", zone):                         # zones with no letters, e.g. "-03"
+        zone = "UTC" + zone
+    return ("%s %d, %d %d:%02d %s %s" % (now.strftime("%b"), now.day, now.year, hour, now.minute,
+                                         "AM" if now.hour < 12 else "PM", zone)).rstrip()
 
 
 CSS = """
@@ -605,12 +625,12 @@ def _write(path, text):
         raise PackError(5, "could not write %s; is it open somewhere?" % path)
 
 
-def generate_offline_pack(payload, out_dir, stem, html_only=False, now=None):
+def generate_offline_pack(payload, out_dir, stem, html_only=False, now=None, tz=None):
     validate(payload)
-    now = now or datetime.datetime.now()
+    warnings = []
+    now = now or _now(tz, warnings)
     os.makedirs(out_dir, exist_ok=True)
     secrets = _secret_tokens(payload)
-    warnings = []
 
     traveler_html = render(payload, share=False, now=now)
     share_payload, masked = _share_payload(payload, secrets)
@@ -712,10 +732,18 @@ def _demo_payload():
 def main(argv):
     args = [a for a in argv[1:] if a != "--html-only"]
     html_only = "--html-only" in argv[1:]
+    tz = None
+    if "--tz" in args:
+        i = args.index("--tz")
+        if i + 1 >= len(args):
+            print(__doc__)
+            return 2
+        tz = args[i + 1]
+        del args[i:i + 2]
     try:
         if args == ["--demo"]:
             out_dir = tempfile.mkdtemp(prefix="offline-pack-demo-")
-            result = generate_offline_pack(_demo_payload(), out_dir, "tokyo", html_only=html_only)
+            result = generate_offline_pack(_demo_payload(), out_dir, "tokyo", html_only=html_only, tz=tz)
             result["expect"] = ("share copy: no ABC123 / XYZ789 / GHI012 / 4471 2290 18 / key box / "
                                 "policy number / ¥98,000; the Hakone day line reads "
                                 "'(booking (in traveler copy))'")
@@ -726,7 +754,7 @@ def main(argv):
             return 2
         with open(args[0], encoding="utf-8") as fh:
             payload = json.load(fh)
-        result = generate_offline_pack(payload, args[1], args[2], html_only=html_only)
+        result = generate_offline_pack(payload, args[1], args[2], html_only=html_only, tz=tz)
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return 0
     except PackError as e:

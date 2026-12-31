@@ -70,9 +70,10 @@ The script's docstring defines the JSON. Each part comes from the plan:
 Write the payload to a temporary JSON file, not next to the plan. Then run:
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/skills/travel-workflow/references/generate_offline_pack.py" pack.json <plan folder> <stem>
+python "${CLAUDE_PLUGIN_ROOT}/skills/travel-workflow/references/generate_offline_pack.py" pack.json <plan folder> <stem> --tz <Area/City>
 ```
 
+- **`--tz` is the traveler's own time zone**, such as `America/New_York`, so the "generated" time isn't in the cloud computer's UTC. Take it from the time zone this app gives you, their calendar's setting, or where they live. If none of those is known, leave `--tz` out; don't ask for it. The copies print the zone beside the time either way.
 - **The stem follows the spending file's naming:** `tokyo-itinerary.md` gives `tokyo`, and `coast-road-trip.md` gives `coast-road-trip`.
 - **It needs Python's standard library only.** PDFs print through a Chromium-family browser (Edge, Chrome, Chromium or Brave) running headless with a throwaway profile. When there is no browser, or it fails, LibreOffice makes them in a plainer layout. Nothing to install.
 - **Read its JSON result:**
