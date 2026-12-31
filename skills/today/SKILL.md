@@ -1,11 +1,12 @@
 ---
-description: Today's trip briefing — the day's plan, fixed times, weather, money due in person, and tonight's to-dos — and re-plans the rest of the day if something slips.
-argument-hint: [optional: "tomorrow", a date, or which trip]
+name: today
+description: "Today's trip briefing — the day's plan, fixed times, weather, money due in person, and tonight's to-dos — and re-plans the rest of the day if something slips."
+argument-hint: "[optional: 'tomorrow', a date, or which trip]"
 ---
 
-Give the traveler their **daily briefing**. Engage the `travel-planner:travel-workflow` skill and follow its daily-briefing reference, included here: @${CLAUDE_PLUGIN_ROOT}/skills/travel-workflow/references/daily-briefing.md
+Give the traveler their **daily briefing**. Engage the `travel-planner:travel-workflow` skill and follow its daily-briefing reference. Read it before anything else: `${CLAUDE_PLUGIN_ROOT}/skills/travel-workflow/references/daily-briefing.md`
 
-That reference is the spec; this command doesn't repeat it. Its other references sit beside it in the same folder. Don't run the full workflow.
+That reference is the spec; this skill doesn't repeat it. Its other references sit beside it in the same folder. Don't run the full workflow.
 
 1. Read `.claude/travel-planner.local.md`. Pick the trip and the briefing day as the reference's `## Which trip, which day` describes. `$ARGUMENTS` may name a trip, `tomorrow`, or a date. If no plan can be found, say so and stop.
 2. Read the plan and its spending file, then give the brief in the reference's order. Keep it to about one phone screen.

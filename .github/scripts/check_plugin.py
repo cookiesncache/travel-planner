@@ -5,7 +5,7 @@
    gives back only about the first 5,000 tokens of a skill, so anything past
    that would be lost in the middle of planning a trip.
 2. Whatever the instructions point to exists: reference files, sections in
-   them, and the plugin's own skills, commands and agents.
+   them, and the plugin's own skills and agents.
 
 Run it from anywhere: python3 .github/scripts/check_plugin.py
 """
@@ -38,11 +38,11 @@ def main():
                         f"{MAX_SKILL_CHARS:,}. Move detail into references/.")
 
     parts = {p.parent.name for p in ROOT.glob("skills/*/SKILL.md")}
-    parts |= {p.stem for folder in ("commands", "agents") for p in (ROOT / folder).glob("*.md")}
+    parts |= {p.stem for p in (ROOT / "agents").glob("*.md")}
     sections = {p.name: headings(p.read_text(encoding="utf-8")) for p in REFERENCES.glob("*.md")}
 
     pages = [ROOT / "README.md"]
-    for folder in ("skills", "commands", "agents"):
+    for folder in ("skills", "agents"):
         pages += sorted((ROOT / folder).rglob("*.md"))
 
     for page in pages:
@@ -55,7 +55,7 @@ def main():
             if known is not None and not any(h.startswith(m["section"].strip()) for h in known):
                 problems.append(f"{name} points to \"{m['section']}\" in {m['file']}, which has no such section.")
         for part in set(re.findall(r"travel-planner:([a-z-]+)", text)) - parts:
-            problems.append(f"{name} names travel-planner:{part}, which isn't a skill, command or agent here.")
+            problems.append(f"{name} names travel-planner:{part}, which isn't a skill or agent here.")
 
     print(f"Main skill: {size:,} of {MAX_SKILL_CHARS:,} characters. Pages checked: {len(pages)}.")
     for problem in problems:
