@@ -74,11 +74,11 @@ python "${CLAUDE_PLUGIN_ROOT}/skills/travel-workflow/references/generate_offline
 ```
 
 - **The stem follows the spending file's naming:** `tokyo-itinerary.md` gives `tokyo`, and `coast-road-trip.md` gives `coast-road-trip`.
-- **It needs Python's standard library only.** PDFs print through a Chromium-family browser (Edge, Chrome, Chromium or Brave) running headless with a throwaway profile. Nothing to install.
+- **It needs Python's standard library only.** PDFs print through a Chromium-family browser (Edge, Chrome, Chromium or Brave) running headless with a throwaway profile. When there is no browser, or it fails, LibreOffice makes them in a plainer layout. Nothing to install.
 - **Read its JSON result:**
-  - **`format: pdf`** means done.
-  - **`html` or `mixed`** means at least one copy couldn't be printed. Either no browser was found, or printing failed and the warning gives the reason.
-    - When the browser failed, run the same command once more through a different shell tool (Bash if you used PowerShell, or the other way round). Some shells run in a sandbox that keeps the browser from starting.
+  - **`format: pdf`** means done, whichever program `made_with` names. A plainer layout from LibreOffice needs no mention.
+  - **`html` or `mixed`** means at least one copy couldn't be printed. Either neither program was found, or printing failed and the warning gives the reason.
+    - When printing failed, run the same command once more through a different shell tool (Bash if you used PowerShell, or the other way round). Some shells run in a sandbox that keeps the browser or LibreOffice from starting.
     - If it still fails, tell the traveler once to open each `.html` file and use Print → Save as PDF.
     - Record the files you actually made.
   - **`masked_in_share` above 0** means a confirmation number sat in a day line or note. The share copy is already safe; move the number to its booking in the plan's text next time.
