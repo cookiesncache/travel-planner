@@ -107,7 +107,7 @@ If you use [Claude Duet](https://support.claude.com/en/articles/17631495-get-sta
 **A briefing each morning.** Say yes when it's offered, and each day of the trip gets its own scheduled briefing. Scheduled runs in Duet can't open the trip's files, so each one carries a short copy of its day, without confirmation numbers or amounts. When you change the plan, the plugin updates the copies it affects. Every briefing says when its copy was made. For the live version, ask *"What's the plan today?"* in the channel.
 
 Worth knowing:
-- **This is lightly tested,** on short made-up trips. The plan was still there the next day, and edits were saved. For the briefing, one scheduled run was changed about 15 minutes ahead and used the new text. A change closer to the time, and briefings for a whole real trip, haven't been tried.
+- **This is lightly tested,** on short made-up trips. The plan was still there the next day, and edits were saved. A changed dinner time reached the next morning's briefing, which arrived on time and matched the plan. A change just before a briefing, and briefings for a whole real trip, haven't been tried.
 - So far, an attachment is the only way we've found to open the files.
 - Your saved settings may not reach Duet. The plugin asks for your home airport and other defaults there, and offers to keep them in the trips folder.
 - Duet keeps the files on its computer in the cloud, not on yours. We haven't found a stated limit on how long they're kept, and deleting your Duet data may remove them. Save your own copy before you travel.
