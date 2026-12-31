@@ -101,6 +101,8 @@ Things the traveler reports during the brief are user-directed changes, written 
 
 ## Morning briefing on a schedule
 
+**If the trip lives in a shared folder** (`/mnt/project-files/`, as in Claude Duet), scheduled runs can't open the plan. The offer below still applies, but create and renew the briefings as `briefing-copies.md` describes.
+
 When a scheduled-task capability is available (`reminder-integration.md`), **offer once per trip** to run the brief each morning of the trip. Make the offer in Step 7's reminder prompt for an upcoming trip. Otherwise make it at the first brief run for the trip, but only when 3 or more trip days remain. With fewer left, skip it and don't record anything.
 
 - **Time and zone.** Default to 7:00 AM **at the destination**, and confirm the zone. A schedule set in home time fires at the wrong hour on the road.
