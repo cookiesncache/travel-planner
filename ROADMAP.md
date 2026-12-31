@@ -2,6 +2,15 @@
 
 > This repo is public. Examples here and in the plugin's files are made up, and results from real trips are described without names, places, dates or amounts. Keep it that way: the expected figures for a replay stay with the maintainer's private trip files.
 
+## Each briefing once, and clearer messages — ✅ implemented (2026-12-31, v2.0.1)
+
+The first live test of v2.0.0 in a Duet channel, on a made-up two-day trip, passed: one routine per day, a dinner change that updated the plan and the right routine, and a briefing that arrived on time and matched the plan. It also showed three rough edges.
+
+- **The briefing showed up twice.** The channel's chat was told to pass each briefing on, but the routine's own post was already visible. Now the chat checks the post and stays quiet when nothing differs. It passes one on in full only when it's told that the traveler can't see it.
+- **The setup message mentioned a price note that didn't exist.** Claude now says in general that confirmation numbers and prices are left out, and doesn't list omissions day by day.
+- **An out-of-date plan file was mentioned without offering a new one.** The offer now always comes with the warning.
+
+---
 ## Trips in a Claude Duet channel, and no more active trip — ✅ implemented (2026-12-31, v2.0.0)
 
 A trip can now live in a Claude Duet channel, with everything the plugin does on a computer. It's a major version because two things that people may rely on changed: the state file has no `active_trip`, and the commands are skills.

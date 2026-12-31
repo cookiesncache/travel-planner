@@ -28,7 +28,7 @@ If neither has a value, ask as intake says. Then offer **once** to keep the answ
 Someone in Duet or on a phone usually can't open the folder. They see a file when you attach it.
 
 - **Attach the plan or the spending file** when they ask for it, and offer both once in the last week before the trip. The offline pack is always attached when it's made or updated.
-- **Say that an attached copy doesn't update.** After a confirmed change, if they've been sent the file before, add one line: *"The copy you have is out of date. Want a new one?"*
+- **Say that an attached copy doesn't update.** After a confirmed change, if they've been sent the file before, always end with this offer, not just the warning: *"The copy you have is out of date. Want a new one?"*
 - **Before a trip starts, suggest saving the files outside the chat.** How long a channel keeps files isn't documented, and deleting Duet's data may delete them.
 
 ## Bringing a trip over

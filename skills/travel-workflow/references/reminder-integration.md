@@ -17,7 +17,7 @@ The full instructions for **Step 7**: once the task list is settled, offer remin
 
 ## Included-meal heads-up
 
-For each lodging whose Includes value lists a meal or a meal-replacing reception, offer a reminder for the **day before check-in**. Name the meal and its window, and say **exactly what to ask the front desk**, from `lodging-intel`'s `frontDeskQuestion`. For example:
+For each lodging whose Includes value lists a meal or a meal-replacing reception, offer a reminder for the **day before check-in**. Name the meal and its window, and say **exactly what to ask the front desk**, from `lodging-intel`'s `frontDeskQuestion`. For example (made up, so use only what this trip's plan says):
 
 > *"Tomorrow: Example Harbor Inn likely includes a light dinner ~6–7 PM and breakfast — no need to book dinner out. At check-in, ask: 'Is the evening light dinner included in our rate, and what time is it served? And breakfast?' A menu with prices doesn't mean you'll be charged — ask before assuming."*
 
