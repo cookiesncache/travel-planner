@@ -1,6 +1,7 @@
 ---
-description: Check in on an existing trip — reconciles connectors and email against the plan and surfaces what changed.
-argument-hint: [optional: which trip, e.g. "Tokyo"]
+name: checkin
+description: "Check in on an existing trip — reconciles connectors and email against the plan and surfaces what changed."
+argument-hint: "[optional: which trip, e.g. 'Tokyo']"
 ---
 
 Resume an **existing** trip. Engage the `travel-planner:travel-workflow` skill and follow the **returning user** path in its `references/intake.md`:

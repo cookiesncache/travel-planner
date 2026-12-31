@@ -1,6 +1,7 @@
 ---
-description: Plan a new trip from scratch — runs the travel-workflow first-time intake and builds the baseline plan.
-argument-hint: [destination + dates, e.g. "Tokyo Sep 12-20, solo"]
+name: plan
+description: "Plan a new trip from scratch — runs the travel-workflow first-time intake and builds the baseline plan."
+argument-hint: "[destination + dates, e.g. 'Tokyo Sep 12-20, solo']"
 ---
 
 Start planning a **new** trip. Engage the `travel-planner:travel-workflow` skill and follow the **first-time user** path in its `references/intake.md`:
