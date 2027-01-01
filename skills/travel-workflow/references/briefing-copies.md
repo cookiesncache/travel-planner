@@ -17,7 +17,7 @@ On a computer, where a scheduled task can open the plan file, use `daily-briefin
 3. **Name each one** with the trip and the day, such as `Coast Road Trip briefing, June 13`.
 4. **Write the instructions** from the template below, filled from the plan's own words.
 5. **List the routines** and check that there is exactly one for each day. Then record them in the state file.
-6. **Tell the traveler in two or three lines:** the days, the time with its zone, and that confirmation numbers and prices are never in a briefing. Don't list what was left out of a day, don't mention notes the plan doesn't hold, and don't promise to repeat each briefing in the chat.
+6. **Tell the traveler in two or three lines:** the days, the time with its zone, and that confirmation numbers and prices are never in a briefing. Don't list what was left out of a day, and don't mention notes the plan doesn't hold.
 
 ```
 Morning briefing for one day of a trip. Work only from the copy below. You can't open the trip's files, so don't look for them, and don't fill in anything that is missing.
@@ -57,12 +57,13 @@ Tomorrow: <first fixed time, and when to leave>
 
 ## When a briefing arrives in the chat
 
-The traveler should see each briefing **once**. When a routine's post arrives in this chat, open the live plan, which this chat can read, and compare the day's fixed times, stops and stay.
+The traveler should see each briefing **once**. In a Claude Duet channel they don't see a scheduled run's own post, only what this chat writes. So the briefing reaches them only if you pass it on.
 
-- **Everything matches:** don't post the day again, in the same words or in your own. Stay quiet if you can, or else send one line: *"Checked against the live plan: nothing has changed."*
-- **Something differs:** post only what changed, with the plan's version.
-- **The plan can't be opened:** say in one line that you couldn't check it, and that the briefing shows the plan as it was when the copy was made.
-- **Only if you're told that the traveler can't see the routine's post,** pass it on in full, with any corrections in place. Do that once.
+1. **Open the live plan and compare** the day's fixed times, stops and stay with the post. This chat can read the folder.
+2. **Pass the briefing on right away, in full, in one message.** Do this also when nothing differs. Where something does, put the plan's version in its place and add one line saying what changed since the copy.
+3. **If the plan can't be opened,** pass the post on as it is, with its "copy made" time, and say that you couldn't check it.
+
+**Stay quiet only where you know that the traveler sees the scheduled post itself,** such as when they reply to it or say so. There, post only what differs from the live plan. If you aren't sure, pass it on: a briefing shown twice does less harm than one that never arrives.
 
 Don't re-plan, and don't write anything. If nothing arrived by the chosen time and the traveler writes, give the briefing from the live plan. A routine's status can say it succeeded when no briefing was made, so go by the post itself.
 
@@ -79,4 +80,4 @@ daily_briefing:
 
 ## What has been tried
 
-Tested in a Duet channel on December 30, 2026: a one-time routine was created and then changed about 15 minutes before it ran, without a separate approval. It ran once, with the changed text. On December 31, 2026, a made-up two-day trip got one routine per day. A dinner change the evening before reached the plan and the one routine it affected, and the briefing arrived on time and matched the plan. The chat then posted the day a second time, which is why it now stays quiet when nothing differs. Not tested: a change closer to the run time, a longer trip, and web search inside a scheduled run.
+Tested in a Duet channel on December 30, 2026: a one-time routine was created and then changed about 15 minutes before it ran, without a separate approval. It ran once, with the changed text. On December 31, 2026, a made-up two-day trip got one routine per day. A dinner change the evening before reached the plan and the one routine it affected, and both days' briefings arrived on time and matched the plan. The chat passed the second one on in full, and the traveler saw it once: the run's own post wasn't shown to them. Not tested: a change closer to the run time, a longer trip, and web search inside a scheduled run.
