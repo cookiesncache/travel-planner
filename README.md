@@ -48,7 +48,11 @@ Tell it you're running late, or that a stop is closed, and it re-plans the rest 
 - **Your copy:** emergency contacts (local emergency number, the nearest 24-hour ER for each night, your embassy when abroad, roadside assistance), every booking with its confirmation number, address, phone and check-in times, the day by day, and what's due in person. Save it to your phone and it works in a dead zone.
 - **A share copy for someone at home:** the same trip, where you're staying each night and how to reach those places, with confirmation numbers, booking references, money and door codes removed. The removal is enforced by the generator, not left to chance.
 
-Both are made from the plan and marked with the time they were made. When a booking or a fixed time changes, they're regenerated, and you're reminded to replace the copy on your phone. The plugin never sends or uploads either file; you share the copy yourself. PDFs are made with the Edge or Chrome already on your computer, or with LibreOffice when there's no browser. With neither, you get HTML files to print from any browser.
+Both are made from the plan and marked with the time they were made. When a booking or a fixed time changes, they're regenerated, and you're reminded to replace the copy on your phone. The plugin never sends either file; you share the copy yourself.
+
+**Want someone to always have the latest version?** With a cloud drive connected, the plugin can keep the share copy in a folder there. It asks once, and replaces the file whenever the trip changes. You share the folder, so you decide who sees it. Keep in mind that it shows where you're staying each night, and so when nobody is at home.
+
+PDFs are made with the Edge or Chrome already on your computer, or with LibreOffice when there's no browser. With neither, you get HTML files to print from any browser.
 
 💰 Your trip's money lives in a **standalone spending spreadsheet** with live formulas — budget, trip total, what's left, what's still due at the property, and deposit balances still to be charged, all recalculating the moment you change an amount. It handles **multiple currencies**, converting each booking into your home currency while keeping the original foreign amounts. It opens and recalculates in LibreOffice, Apple Numbers, Google Sheets, or Excel (no proprietary software needed): you edit the amounts and the budget, the totals take care of themselves. Each booking is logged at its full total even when you've only paid a deposit, and it's only marked paid when a receipt or card charge shows it — a "Prepaid" rate label doesn't count. The plan itself keeps just a one-line summary and a pointer to the file, so the numbers live in exactly one place and never drift between copies.
 
@@ -77,13 +81,22 @@ Nothing is required — your travel plan always works on its own, and connected 
 A richer home for the day-by-day plan. The plugin syncs your plan there and pulls changes back.
 
 **📅 A calendar** *(recommended)* — Google Calendar, Outlook, Apple Calendar, etc.
-Your trip's dated items sync here as events. Not connected? Key dates stay in the plan.
+Your trip's dated items sync here as events. Before adding them, the plugin checks for clashes with what's already in your calendar, and shows them in the same question. It never changes your other events. Not connected? Key dates stay in the plan.
 
 **📋 Task management** *(recommended)* — Todoist, Things, Apple Reminders, Asana, etc.
 Your trip tasks sync here. Not connected? Tasks stay in the plan as a checklist you can save and bring back later.
 
 **📬 An email app** *(optional)* — Gmail, Outlook, etc.
-If connected, the plugin scans for booking confirmations and flags anything missing from your plan. Worth knowing: connecting email gives Claude access to your inbox beyond just travel confirmations.
+If connected, the plugin scans for booking confirmations and flags anything missing from your plan. Worth knowing:
+- Connecting email gives Claude access to your inbox beyond just travel confirmations.
+- **Every connected inbox is searched.** To leave one out, say so once: *"Don't search my work email."*
+- When a confirmation's details are in an attached PDF, the plugin opens that file and takes only the booking details from it.
+
+**🧭 Maps, weather and booking apps** *(optional)* — TomTom, Mapbox, AccuWeather, Booking.com, Expedia, Tripadvisor, etc.
+If connected, they're used before a web search for travel times, forecasts and prices. The plugin only looks things up there: it never books, holds or pays.
+
+**📁 A cloud drive** *(optional)* — Google Drive, etc.
+If connected, the plugin can keep the offline pack's share copy up to date in one folder (see above).
 
 **💳 A personal-finance app** *(optional)*: Monarch, YNAB, Copilot, etc.
 This is used read-only, after the trip, to see what each booking was actually charged and what you spent on the road. Before and during the trip, it's used only if you accept the offer or ask (see above). Without one, the wrap-up can work from a statement export instead. Worth knowing:
@@ -142,10 +155,11 @@ Worth knowing:
 
 ## 🔒 How it stays reliable
 
-Two things keep the plan as the source of truth, with no setup:
+Three things keep you in control, with no setup:
 
 - **Confirm before write.** Before Claude writes anything to a connected app, it asks you once for the whole batch: exactly what it'll create and in which app, and you pick what goes in. You get a question card where the app has one, and a message with numbered choices where it doesn't. Nothing is written until you answer, and silence never counts as a yes.
 - **Sync-back check.** After trip details go to a connected app, a check runs before Claude finishes. If one of them isn't recorded in your travel plan, Claude is sent back to record it, so the plan doesn't silently fall behind. The check switches on only for those writes. In every other session, and on a trip you don't sync to an app, it never runs.
+- **Read-only helpers.** The parts of the plugin that read your email and finance apps can't change anything there. Where Claude Code runs plugin hooks, a small check refuses the attempt. Elsewhere, and on Windows without Git Bash, their instructions are the only guard.
 
 Your plan file carries a **Sync State** section: a small ledger of what's synced where, and of what you've declined, so it's never suggested again.
 
