@@ -94,7 +94,8 @@ One short message:
 
 - where both files are;
 - **getting the traveler copy onto the phone:** put it in the phone's files (a cloud-drive folder, AirDrop, or email to themselves), then open it once so it's stored on the device;
-- **the share copy is for someone at home, and the traveler sends it.** Never send, upload or share either file on their behalf;
+- **the share copy is for someone at home, and the traveler sends it.** Never send or share either file on their behalf, and never upload one, except the share copy to a folder they've said yes to (`shared-copy.md`);
+- with a storage app connected and no `shared_copy` recorded, the one-line offer from `shared-copy.md`;
 - if the plan has open tasks to share the itinerary or save offline copies, say the pack covers them. Leave closing them to the traveler, or close them on their word.
 
 ## Keeping it current
@@ -105,6 +106,7 @@ One short message:
   - `## Emergency & contacts`.
 
   It needs no separate confirmation: the files are local and the plan change already carries the authorization. Then add one line: *"Offline pack updated. Replace the copy on your phone, and re-send the share copy if you've shared it."*
+- **If the trip has a `shared_copy` folder,** put the new share copy there in the same turn (`shared-copy.md` → `## Keep it current`), and leave out the re-send reminder.
 - **Other edits to a day's text don't trigger it.** The next regeneration picks them up, and the traveler can ask any time.
 - **Not for a trip marked `done`.**
 
@@ -116,4 +118,4 @@ One short message:
 | `<stem>-offline.pdf` and `<stem>-share.pdf` next to the plan | the request or the accepted offer; later regenerations ride the plan change |
 | `offline_pack` in the state file | bookkeeping |
 
-Nothing is sent, uploaded or shared. Like the spending file, the pack is a local file and has no Sync State rows.
+Nothing is sent or shared, and nothing is uploaded except a share copy the traveler asked to keep in a drive folder (`shared-copy.md`). Like the spending file, the pack is a local file and has no Sync State rows.

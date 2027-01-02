@@ -10,6 +10,6 @@ That reference is the spec; this skill doesn't repeat it. Its other references (
 
 1. Read `.claude/travel-planner.local.md` and pick the trip as `which-trip.md` describes, in the same folder. `$ARGUMENTS` may name it. This request changes the plan. If the trip has already ended, say so and make the pack only if the traveler asks again. If the plan has neither bookings nor a day-by-day yet, say there's nothing to pack yet and stop. If no plan can be found, say so and stop.
 2. Fill the plan's gaps first: emergency contacts (the read-only `trip-readiness` agent, `mode: emergency`) and contact details for stays (the read-only `lodging-intel` agent, batched). Propose them together and confirm once before writing the plan (gate 1).
-3. Build the payload from the plan's own words, run the script, and hand over both files. Never send, upload or share either file.
+3. Build the payload from the plan's own words, run the script, and hand over both files. Never send or share either file. Upload only the share copy, and only to a folder the traveler has said yes to (`shared-copy.md`, in the same folder).
 
 Trip (may be empty → work it out): $ARGUMENTS

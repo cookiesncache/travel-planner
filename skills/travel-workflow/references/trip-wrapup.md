@@ -67,6 +67,7 @@ Turn what's still open into Follow-up tasks with due dates. Then run **Steps 6 a
   - **A repayment already received** (or the traveler's own payment to a companion for their share) is money that moved. It goes into Actuals against the booking it covers, so the trip cost is the traveler's own.
   - **A repayment still owed** gets a task, with the receipts to collect.
   - **Splitting costs is out of scope.** Record what the traveler says was paid or is owed, and by whom; never compute shares.
+- **The shared copy.** If `shared_copy` holds a folder, offer to stop it (`shared-copy.md` → `## Stop it`).
 - **The morning briefing.** If `daily_briefing` lists routines, turn off any that haven't run. If it holds a schedule that can't end on its own, add a task to delete it, or delete it after asking.
 
 ## 3. Learn from the cuts
