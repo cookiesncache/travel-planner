@@ -2,6 +2,29 @@
 
 > This repo is public. Examples here and in the plugin's files are made up, and results from real trips are described without names, places, dates or amounts. Keep it that way: the expected figures for a replay stay with the maintainer's private trip files.
 
+## Better inputs, firmer guardrails and a shared copy — ✅ implemented (2027-01-02, v2.1.0)
+
+**Inputs.**
+- **Every connected inbox is searched,** and PDF or calendar attachments are opened when a trip email lacks a booking detail. The scan assumed one email app, so a booking sent to a second address could be missed silently. An inbox that fails is named, never reported as empty.
+- **Connected apps come before web search** for travel times, forecasts and prices. The instructions said that no maps connector exists. The main chat does the lookups and passes them on, so the planning agents keep their read-only tool lists.
+- **Calendar clashes show up in the export question** (backlog #4). Trip events that another app already added are linked, not added again.
+
+**Guardrails.**
+- **The email and finance helpers are read-only in code.** A plugin hook refuses a connected app's tool when its name shows a change, or doesn't show that it reads. They also lose file writing and web access.
+- **Why a hook and not a mod:** mods don't run in cloud chats, where this plugin is also used.
+- **Limits:** the spending helper keeps the shell, to read the spending file. On Windows without Git Bash the hook can't run, so it's set to let calls through there instead of blocking every app.
+
+**Shared copy** (`shared-copy.md`).
+- The offline pack's share PDF is kept up to date in one drive folder. The new file goes in before the old one is removed.
+- **The traveler shares the folder, never the plugin.** One yes covers later updates, and the question says so.
+
+**Tests.** Six planning tests with made-up trips (`evals/`), to run by hand before a release.
+
+**Open.**
+- None of this has been run with a real model, real inboxes or a real calendar yet, and the planning tests have only been loaded against a stand-in.
+- Whether plugin hooks run in a Claude Duet channel.
+
+---
 ## Briefings are passed on again — ✅ implemented (2027-01-01, v2.0.2)
 
 v2.0.1 told the channel's chat to stay quiet when a briefing matches the plan. That was wrong for Claude Duet: a scheduled run's own post isn't shown to the traveler there, so following the rule would have hidden the briefing. In the test on January 1, 2027, the chat passed the briefing on in full anyway, and the traveler saw it once.
@@ -962,7 +985,7 @@ Ideas worth considering next. Curated to fit the existing architecture — nothi
 
 ### Worth considering — medium value, cheap
 
-4. **Calendar-conflict detection on schedule** — when exporting trip dates, flag clashes with existing calendar events ("a work meeting overlaps your outbound flight"). Uses the calendar read the plugin already does.
+4. ✅ *(v2.1.0)* **Calendar-conflict detection on schedule** — when exporting trip dates, flag clashes with existing calendar events ("a work meeting overlaps your outbound flight"). Uses the calendar read the plugin already does.
 5. **Document tracker** — close the gap between readiness saying "get a visa" and whether it's actually in hand: track passport/visa/insurance/tickets with obtained-status + expiry, surfaced pre-departure. A checklist in the plan (or a file/drive connector if present).
 6. **Trip cloning / templates** — reuse a past trip's shape for a similar new one (the state file already tracks multiple trips). Pure QoL.
 
