@@ -11,3 +11,6 @@ __pycache__/
 
 # Syncthing conflict artifacts
 *.sync-conflict-*
+
+# Results of the planning tests
+evals/results/
