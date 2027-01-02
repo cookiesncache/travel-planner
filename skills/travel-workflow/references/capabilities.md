@@ -2,7 +2,7 @@
 
 Everything Claude can use during a session. Check what's available before proceeding.
 
-If multiple tools of the same type are connected, ask the user which one to sync to for this trip, and record the choice in the state file (see `sync-protocol.md`).
+If multiple tools of the same type are connected, ask the user which one to sync to for this trip, and record the choice in the state file (see `sync-protocol.md`). Email is the exception: every connected inbox is read.
 
 ## Itinerary
 
@@ -22,7 +22,7 @@ Any tool that can create, read, and update tasks or projects (e.g. Todoist, Asan
 
 ## Email
 
-Any tool that can search and read emails (e.g. Gmail, Outlook). Use when connected to surface booking confirmations missing from the plan. See `email-integration.md` for full guidance.
+Any tool that can search and read emails (e.g. Gmail, Outlook), including several accounts at once. Use when connected to surface booking confirmations missing from the plan. See `email-integration.md` for full guidance.
 
 ## Personal finance
 

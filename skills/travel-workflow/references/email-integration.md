@@ -13,6 +13,14 @@ Only use this if an email app is connected. Email booking discovery is handled b
 
 It extracts only booking type, vendor, date(s), confirmation number, the money fields (booking **total**, deposit, balance due and its date, evidence-based payment status, and a charge date/amount only when a receipt or statement shows one), and a light source reference — never full email bodies. See `sync-protocol.md` for statuses.
 
+## Inboxes and attachments
+
+- **Every connected inbox is searched.** Unlike a calendar or task app, you don't ask which one to use, because reading several can't create duplicates.
+- **The traveler can leave one out,** such as a work account. Pass that to the agent, and record it in the state file as `email_skip` (see `sync-protocol.md`) so that later scans skip it too. Don't offer this on every scan: say once, with the first results, which inboxes were searched.
+- **The digest's `inboxes` list says what was covered.** If one is `failed`, tell the traveler which and why, and never say that nothing was found without that caveat. If its sign-in has expired, they can reconnect it in their connector settings.
+- **The agent opens a PDF or calendar file** when a trip email's own text lacks a booking detail. It returns only the same booking fields.
+- **`unreadAttachments`:** name each file and its email, and ask the traveler to paste the details or attach the file here. If it's locked, don't ask for the password.
+
 ## Money rules
 
 The spending file holds the **booking total** in Total, never the deposit, and records payment status only on evidence. The full rules are in `spending-integration.md` → `## Totals, deposits, and payment status`. In short:
