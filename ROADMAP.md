@@ -2,11 +2,20 @@
 
 > This repo is public. Examples here and in the plugin's files are made up, and results from real trips are described without names, places, dates or amounts. Keep it that way: the expected figures for a replay stay with the maintainer's private trip files.
 
+## Briefings are passed on again — ✅ implemented (2027-01-01, v2.0.2)
+
+v2.0.1 told the channel's chat to stay quiet when a briefing matches the plan. That was wrong for Claude Duet: a scheduled run's own post isn't shown to the traveler there, so following the rule would have hidden the briefing. In the test on January 1, 2027, the chat passed the briefing on in full anyway, and the traveler saw it once.
+
+- **In a channel, the chat passes each briefing on in full, once,** with anything that differs from the live plan corrected.
+- **It stays quiet only where the traveler is known to see the scheduled post.** When unsure, it passes the briefing on.
+- **Not tested:** repeating routines, and whether other apps show scheduled posts.
+
+---
 ## Each briefing once, and clearer messages — ✅ implemented (2026-12-31, v2.0.1)
 
 The first live test of v2.0.0 in a Duet channel, on a made-up two-day trip, passed: one routine per day, a dinner change that updated the plan and the right routine, and a briefing that arrived on time and matched the plan. It also showed three rough edges.
 
-- **The briefing showed up twice.** The channel's chat was told to pass each briefing on, but the routine's own post was already visible. Now the chat checks the post and stays quiet when nothing differs. It passes one on in full only when it's told that the traveler can't see it.
+- **The briefing showed up twice.** The channel's chat was told to pass each briefing on, but the routine's own post was already visible. Now the chat checks the post and stays quiet when nothing differs. It passes one on in full only when it's told that the traveler can't see it. *(Undone in v2.0.2: the routine's post isn't visible to the traveler in a channel.)*
 - **The setup message mentioned a price note that didn't exist.** Claude now says in general that confirmation numbers and prices are left out, and doesn't list omissions day by day.
 - **An out-of-date plan file was mentioned without offering a new one.** The offer now always comes with the warning.
 
