@@ -15,6 +15,22 @@ This governs **Step 5 itinerary export** — what trip *content* becomes calenda
 
 **Step 7 exception:** if the calendar is the chosen reminder capability, a user-confirmed reminder alert for a time-sensitive task (an `rm`-type item, e.g. "apply for visa") *may* be created as a calendar event. That is a reminder, not itinerary content — it is governed by `reminder-integration.md`, and the ban above applies only to Step 5 itinerary export. A timed-entry attraction may still have an associated prep task (e.g. "bring confirmation"); that task goes to the task app, not the calendar.
 
+## Check for clashes first
+
+Before the question in `## What to Export`, read the calendar for the trip's dates, including the evening before departure and the morning after the return.
+
+1. **Read every calendar that shows the user's own commitments,** not only the one you'll write to. Skip ones they only follow, such as holidays, sports or another person's calendar, unless they say it matters. Compare times in one zone.
+2. **Leave out the trip itself:** events with a Sync State row, and events that match a booking by vendor and date. One of those without a row was probably added by another app or by Claude Duet. Offer to link it (add its row) instead of creating a second event.
+3. **A clash is an event that overlaps something the traveler can't move:** a flight or other departure, a timed entry, a reservation, or the check-in deadline. Allow for getting there: a meeting that ends 30 minutes before a flight leaves is a clash too.
+4. **Worth a mention, not a clash:** a commitment at home during the trip, or an all-day event such as a birthday. List these together in one line. Skip anything marked free or declined.
+5. **Show clashes in the same question as the export,** each with both times and a way out: *"Your 3:00 PM dentist appointment on June 12 overlaps the 2:30 PM drive to Port Haven. Move the appointment, or leave at 4:30 PM?"*
+
+**Name only what's needed.** Give an event's title and time, never its guests, notes or location. Don't copy other commitments into the plan, the itinerary page or any file that's shared.
+
+**Never change or delete an event that isn't the trip's,** and never message its guests. If the user wants one moved, they do it, or ask for that exact change in their own words. Clashes don't block the export: the user decides.
+
+If a calendar can't be read, say which, and that clashes there weren't checked.
+
 ## Guidelines
 
 - After exporting, record each created event's ID in the plan's Sync State table per `sync-protocol.md` — the export is not complete until then
