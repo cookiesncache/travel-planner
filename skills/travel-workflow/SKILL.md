@@ -105,6 +105,8 @@ Run the read-only `trip-readiness` agent on the finished plan, with Step 3's fin
 
 ### Step 5: Schedule (`references/calendar-integration.md`)
 
+First check the trip's dates for clashes with events already in the calendar, and show them in the same question.
+
 Export the plan's dated items to the calendar (gate 2), and import trip events already there. If the dates aren't known yet, skip it and offer to come back.
 
 ### Step 6: Tasks (`references/task-integration.md`)
