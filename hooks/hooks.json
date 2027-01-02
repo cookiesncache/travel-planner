@@ -1,0 +1,18 @@
+{
+  "description": "Keeps the plugin's email and finance helpers read-only: refuses any connected app's tool that isn't clearly for reading. Does nothing for other agents or for the main chat.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/read-only-helpers.sh\"",
+            "timeout": 10,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ]
+  }
+}

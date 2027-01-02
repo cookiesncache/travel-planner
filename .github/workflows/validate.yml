@@ -27,6 +27,9 @@ jobs:
       - name: Check references and the main skill's length
         run: python3 .github/scripts/check_plugin.py
 
+      - name: Check that the email and finance helpers stay read-only
+        run: python3 .github/scripts/test_read_only_helpers.py
+
       - name: Make the demo spending file
         working-directory: ${{ runner.temp }}
         run: |

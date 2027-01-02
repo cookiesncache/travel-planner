@@ -49,3 +49,7 @@ Rules for every use:
 ## Reminders
 
 Set reminders for time-sensitive prep tasks. Options: a due-dated task in the task app, a calendar alert, or a scheduled task. Propose them in that order, and let the user pick another (see `reminder-integration.md` → `## Choosing the capability`).
+
+## When a read-only helper stops early
+
+The agents that read email and finance apps can't change anything there, and each has a limit on how long it runs. If one returns a partial result, or says that a tool was refused, use what it found and tell the user what wasn't checked. Resume it once if the missing part matters. Never make the refused call yourself.
