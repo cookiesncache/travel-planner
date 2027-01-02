@@ -159,7 +159,7 @@ Three things keep you in control, with no setup:
 
 - **Confirm before write.** Before Claude writes anything to a connected app, it asks you once for the whole batch: exactly what it'll create and in which app, and you pick what goes in. You get a question card where the app has one, and a message with numbered choices where it doesn't. Nothing is written until you answer, and silence never counts as a yes.
 - **Sync-back check.** After trip details go to a connected app, a check runs before Claude finishes. If one of them isn't recorded in your travel plan, Claude is sent back to record it, so the plan doesn't silently fall behind. The check switches on only for those writes. In every other session, and on a trip you don't sync to an app, it never runs.
-- **Read-only helpers.** The parts of the plugin that read your email and finance apps can't change anything there. Where Claude Code runs plugin hooks, a small check refuses the attempt. Elsewhere, and on Windows without Git Bash, their instructions are the only guard.
+- **Read-only helpers.** The parts of the plugin that read your email and finance apps are told never to change anything there. Where Claude Code runs plugin hooks, a small check also refuses the attempt. Elsewhere, and on Windows without Git Bash, their instructions are the only guard.
 
 Your plan file carries a **Sync State** section: a small ledger of what's synced where, and of what you've declined, so it's never suggested again.
 
