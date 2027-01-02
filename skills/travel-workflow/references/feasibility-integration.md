@@ -32,7 +32,7 @@ Each consecutive pair of stops on a day, plus lodging→first-stop and last-stop
 
 ## Travel-time source
 
-There is no maps/routing connector. Estimate via **WebSearch/WebFetch** for the leg's mode ("driving time A to B", "train time A to B", "flight time A to B", "ferry schedule A to B") and cite the source; if unavailable or inconclusive, fall back to geographic/transport knowledge marked **low confidence**. Always attach a confidence level and source — a guess presented as fact is worse than an honest range.
+**Use a connected maps app first** when there is one: the main thread looks up the legs and passes them to the agent as `lookups` (`capabilities.md` → `## Maps, weather and prices`). For any other leg, estimate via **WebSearch/WebFetch** for the leg's mode ("driving time A to B", "train time A to B", "flight time A to B", "ferry schedule A to B") and cite the source; if unavailable or inconclusive, fall back to geographic/transport knowledge marked **low confidence**. Always attach a confidence level and source — a guess presented as fact is worse than an honest range.
 
 **Count door-to-door, not in-vehicle.** For flights especially, the day's cost is air time **plus** ~3 h of airport and transfer overhead (getting to the airport, check-in/security, boarding, deplaning/bags, reaching the next city) — a short flight can still consume most of a day. Trains carry light overhead; ferries are schedule-bound.
 
@@ -118,7 +118,7 @@ Scale the thresholds above to who's travelling and the stated pace preference �
 
 ## Weather
 
-Per destination/date, assess weather against the day's plan — **forecast** when ≤~10–14 days out, otherwise **climatology / historical averages** (say which; lower confidence for climatology). Beyond rain: extreme heat/cold, snow, and hazard seasons (monsoon, hurricane, wildfire). An outdoor or weather-sensitive activity on a likely-bad day → `weather-risk`; the cheap fix is usually an indoor/seasonal swap (re-run discovery).
+Per destination/date, assess weather against the day's plan, from the `lookups` forecast when one was passed in, otherwise by search — **forecast** when ≤~10–14 days out, otherwise **climatology / historical averages** (say which; lower confidence for climatology). Beyond rain: extreme heat/cold, snow, and hazard seasons (monsoon, hurricane, wildfire). An outdoor or weather-sensitive activity on a likely-bad day → `weather-risk`; the cheap fix is usually an indoor/seasonal swap (re-run discovery).
 
 ## Route viability
 

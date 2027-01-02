@@ -24,6 +24,20 @@ Any tool that can create, read, and update tasks or projects (e.g. Todoist, Asan
 
 Any tool that can search and read emails (e.g. Gmail, Outlook). Use when connected to surface booking confirmations missing from the plan. See `email-integration.md` for full guidance.
 
+## Maps, weather and prices
+
+Connected apps can answer three kinds of question better than a web search: **how long a drive or transfer takes** (a maps app such as TomTom or Mapbox), **the forecast** (a weather app such as AccuWeather), and **what a room, flight or activity costs now** (a booking site's app such as Booking.com, Expedia or Tripadvisor).
+
+- **Connected app first, web search second, your own knowledge last.** Say which one a figure came from. If the app fails or doesn't cover the place, go on to a search without asking.
+- **Only the main thread can call these apps.** The planning agents have no access to them, so they stay read-only. Look things up before you start an agent, and pass the results as `lookups` (below). The agent searches the web for the rest.
+- **Look up what matters, not everything:** each leg between towns, legs that decide whether a fixed time holds, outdoor days within forecast range, and prices the plan has only as a guess. Ask in one batch where the app allows it.
+- **Search and compare only.** Never book, hold, reserve, pay, or start a checkout through one of these apps, even if it offers to.
+- **Send places, dates and party size, nothing else:** no names, confirmation numbers or email. For a leg that starts at home, use the town or the airport, not the street address, unless the user gave it for that purpose.
+- **Prices move.** Record each with the date it was seen, and never treat one as a booking. Sponsored results are ads: don't rank them higher.
+- **Don't ask the user to connect one.** Without them, everything works by web search as before.
+
+`lookups` is a short list with one entry per fact: `{ kind: leg | weather | price, what, value, source, asOf }`, for example `{ kind: leg, what: "Cedar Cove to Port Haven, Fri 2 PM", value: "1 h 50 min, 84 mi", source: "TomTom", asOf: "Jun 10" }`.
+
 ## Personal finance
 
 Any tool that can list the traveler's card and bank transactions, such as Monarch, YNAB, Copilot, or a bank's own connector. It is used **read-only**, always through an agent, at three points:
