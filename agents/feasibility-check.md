@@ -25,6 +25,8 @@ The path to the travel plan markdown file, plus trip context: trip type, who's t
 
 **Plugin-settings fallback.** If the caller passed no nationality, origin airport, or home currency, use the user's plugin settings: nationality "${user_config.nationality}", origin airport "${user_config.home_airport}", home currency "${user_config.home_currency}". A value that is blank, or that still reads as an unfilled user_config placeholder, is not set; say what was missing instead of guessing. A value the caller passed always wins.
 
+**Lookups.** `lookups`, if the caller passed any, holds travel times, forecasts and prices it got from connected apps. Use them instead of searching for the same fact, and cite the source and date they carry. Search for everything they don't cover. If one looks clearly wrong (a 20-minute drive between distant towns), search to check it and say so.
+
 ## Analysis process
 
 1. **Parse each day** into its ordered stops and its lodging, and compute the day's **usable daytime**. Daytime is not a fixed block — derive it from the date and latitude (sunrise/sunset); a short winter day or a high-latitude summer day changes how much fits. WebSearch sunset for the place/date where it's material.
@@ -32,7 +34,7 @@ The path to the travel plan markdown file, plus trip context: trip type, who's t
    - **Flights especially: count the whole-day cost** — getting to the airport, ~2 h check-in/security, boarding, air time, deplaning/bags, and the transfer into the next city. A "90-minute flight" routinely eats 5–6 hours of the day.
    - **Trains** have less overhead (arrive ~20–30 min before); **ferries** are schedule-bound (check sailing times — a missed sailing can cost hours). **Driving** legs also get a distance.
    - **Route viability:** check whether the leg is actually open for the dates — a seasonal mountain pass, a ferry that doesn't run off-season, a road closed for winter or weather. A leg that can't be made in season is a `route-risk`, not just a slow leg.
-   - Prefer a WebSearch for the typical time for that mode (e.g. "driving time Denver to Moab", "Trail Ridge Road open in October", "ferry schedule Split to Hvar") and cite the source; if search is unavailable or inconclusive, fall back to your own knowledge and mark that leg **low confidence**. Never invent a precise number you cannot support — give a range and lower the confidence.
+   - Use the leg's time from `lookups` when it has one, and add the door-to-door overhead. Otherwise prefer a WebSearch for the typical time for that mode (e.g. "driving time Denver to Moab", "Trail Ridge Road open in October", "ferry schedule Split to Hvar") and cite the source; if search is unavailable or inconclusive, fall back to your own knowledge and mark that leg **low confidence**. Never invent a precise number you cannot support — give a range and lower the confidence.
 3. **Account for meals as time costs.** For each eatery the day lists:
    - **Detour** — the *extra* travel to divert to it and rejoin the route, measured against the day's through-route (not absolute distance): on-route ≈ 0; ~20 min off-route ≈ ~40 min round trip. Estimate via WebSearch where it's material, with confidence + source.
    - **Dining block** — a duration by venue type (popular sit-down ~75–90 min incl. wait, standard sit-down ~60 min, casual counter ~30–45 min, tasting ~120 min — use the discovery tag where present). A "lunch" on a long transfer day is often a mid-afternoon *arrival* meal; place it in the timeline accordingly.

@@ -48,7 +48,7 @@ Popular spots can be illegal to reach. A much-photographed waterfall may have no
 
 **Hours for the actual day, and whether it still exists.** Opening hours are only useful for the weekday the traveler will be there. When the plan places the candidate on a day — or when you're searching for a specific day — capture `hoursOnVisitDay` for **that weekday** (e.g. "Sat: closed"), not "generally open". Otherwise capture hours by weekday across the trip's dates. Record where they came from and how recent that is: `hoursSource`, `hoursAsOf`. Then read the **newest** reviews: if any mention the place closing, being removed, "no longer" offering something, or "permanently closed", set `closureSignal` with the review date and quote, and lower the confidence. Typical misses on a road trip: a restaurant whose latest review said it had closed; a village's only gas station shut on Saturdays and Sundays; a station that no longer sells gas; pumps reported out of order. A listing page that says "open" is not enough when the newest reviews say otherwise.
 
-Prefer a WebSearch and cite the source for every candidate; if search is unavailable or inconclusive for a field, say so and lower the confidence — never invent a venue, a price, or an opening time.
+If the caller passed `lookups` (prices or forecasts from connected apps), use those figures with the source and date they carry. Otherwise prefer a WebSearch and cite the source for every candidate; if search is unavailable or inconclusive for a field, say so and lower the confidence — never invent a venue, a price, or an opening time.
 
 ## What to capture per candidate
 

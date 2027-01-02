@@ -28,7 +28,7 @@ Keep this order. Leave out any section that is empty. The brief is read on a pho
 3. **The day.** List the stops in driving order, carrying over the plan's backtrack notes (`+X min round trip`) and cut-if-late markers.
    - When the day has a hard deadline, build the meal-inclusive timeline (`feasibility-integration.md` → `## Hard deadlines`, `## Meals`).
    - Then give the **latest leave time** that still makes the deadline: *"Leave by 11 to make the 6:30 PM table; the lighthouse is the first thing to drop if you're late."*
-   - Use the plan's own leave-by note when it has one. Otherwise estimate the drive times with cited searches from the search budget below, and say the time is an estimate.
+   - Use the plan's own leave-by note when it has one. Otherwise get the drive times from a connected maps app, or estimate them with cited searches from the search budget below. Say that the time is an estimate.
 4. **Included meals.** List any included meal tonight and tomorrow morning, with its window. If the value still carries `[likely included — confirm at check-in]`, give the question to ask the front desk.
    - If a dining item today falls on a meal the lodging includes, raise `included-meal-overlap`. This is plan-local, with no search needed (`feasibility-integration.md` → `### Included lodging meals`).
    - **Tonight's lodging has a blank Includes value, or the plan has no Includes column at all.** Look it up for **that one property only** and report it without writing it:
@@ -36,7 +36,7 @@ Keep this order. Leave out any section that is empty. The brief is read on a pho
      2. failing that, one search.
 
      Mark what you find `[not in plan — confirm at check-in]`, run the overlap check against it, and note that `/travel-planner:checkin` backfills the rest under gate 1. A blank value is exactly where a "Room Only" inn turns out to serve dinner, so never stay silent about it.
-5. **Weather.** Give today's forecast for each place the day covers, citing the source and when it was issued.
+5. **Weather.** Give today's forecast for each place the day covers, citing the source and when it was issued. Use a connected weather app first, and a search if there is none.
    - Name any outdoor or weather-sensitive stop at risk, with a concrete swap: an indoor alternative, or a better-forecast day it could move to.
    - Give the sunset time when the day has a sunset stop, a scenic drive near dusk, or a reservation near sunset.
    - **A reservation or drive within about 30 minutes of sunset** on a scenic or coastal day is a `sunset-conflict`. Say so in one line, and offer the fix (viewpoint at sunset, dinner after) as a re-plan option. Nothing is written unless the traveler picks it.

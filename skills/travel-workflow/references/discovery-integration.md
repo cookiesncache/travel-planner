@@ -16,6 +16,7 @@ Re-run on request: "find me more to do in X", or inside the feasibility loop whe
 - Preference signals from intake (`intake.md` → `## What the answers change`): **party** (solo/couple/group/family + kids' ages), **pets** (travelling or staying home), **interests**, **travel-style/pace**, **dietary needs**, **accessibility needs**, **must-do anchors**, **budget**
 - Destinations and dates (exact, so events can be date-bounded)
 - Path to the `## Sync State` ledger (for dedup)
+- `lookups`, when a connected app gave prices or a forecast (`capabilities.md` → `## Maps, weather and prices`)
 
 ## Preference signals the agent uses
 
